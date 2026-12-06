@@ -923,6 +923,25 @@ def choose_engine_move(
     return chess.Move.from_uci(uci), float(score)
 
 
+def _run_native_game(play, args, white_weight, black_weight, session_id, game_index):
+    # Omit unchanged weights so the engine retains its own defaults.
+    weights = ()
+    if white_weight != FORWARD_MATERIAL_SCORE_WEIGHT or black_weight != FORWARD_MATERIAL_SCORE_WEIGHT:
+        weights = (white_weight, black_weight)
+    try:
+        return play(*args, *weights, session_id=session_id, game_index=game_index)
+    except TypeError as exc:
+        # Older wheels reject the logging keywords before entering the game.
+        if "unexpected keyword argument 'session_id'" not in str(exc):
+            raise
+    try:
+        return play(*args, *weights)
+    except TypeError as exc:
+        if not weights or "positional arguments" not in str(exc):
+            raise
+        return play(*args)
+
+
 def play_self_game_native(
     fen: str,
     max_turns: int,
@@ -943,6 +962,8 @@ def play_self_game_native(
     depth: int | None = None,
     max_depth: int = MAX_AUTO_SEARCH_DEPTH,
     top_k_score_threshold: float | None = 3.0,
+    session_id: str = "standalone",
+    game_index: int = 1,
 ) -> tuple[str, str, int, list[str], int, list[float]]:
     """Run the complete self-play move loop in the native engine."""
     black_legal_moves_weight = legal_moves_weight if black_legal_moves_weight is None else black_legal_moves_weight
@@ -957,18 +978,11 @@ def play_self_game_native(
         black_forward_score_weight, black_center_control_weight,
         checkmate_weight, depth, max_depth, top_k_score_threshold,
     )
-    if forward_material_score_weight != FORWARD_MATERIAL_SCORE_WEIGHT or black_forward_material_score_weight != FORWARD_MATERIAL_SCORE_WEIGHT:
-        try:
-            return chess_engine.play_self_game_native(
-                *native_args, forward_material_score_weight, black_forward_material_score_weight,
-            )
-        except TypeError as exc:
-            if "positional arguments" not in str(exc):
-                raise
-            # Compatibility with a server that has not yet reloaded the
-            # rebuilt extension. The game completes, but blunders remain off.
-            return chess_engine.play_self_game_native(*native_args)
-    return chess_engine.play_self_game_native(*native_args)
+    return _run_native_game(
+        chess_engine.play_self_game_native, native_args,
+        forward_material_score_weight, black_forward_material_score_weight,
+        session_id, game_index,
+    )
 
 
 def play_remote_game_native(
@@ -996,6 +1010,8 @@ def play_remote_game_native(
     depth: int | None = None,
     max_depth: int = MAX_AUTO_SEARCH_DEPTH,
     top_k_score_threshold: float | None = 3.0,
+    session_id: str = "standalone",
+    game_index: int = 1,
 ) -> tuple[str, str, int, list[str], int, list[float], str, bool]:
     """Run a remote-opponent game entirely in the native engine."""
     black_legal_moves_weight = legal_moves_weight if black_legal_moves_weight is None else black_legal_moves_weight
@@ -1026,16 +1042,11 @@ def play_remote_game_native(
         max_depth,
         top_k_score_threshold,
     )
-    if forward_material_score_weight != FORWARD_MATERIAL_SCORE_WEIGHT or black_forward_material_score_weight != FORWARD_MATERIAL_SCORE_WEIGHT:
-        try:
-            return chess_engine.play_remote_game_native(
-                *native_args, forward_material_score_weight, black_forward_material_score_weight,
-            )
-        except TypeError as exc:
-            if "positional arguments" not in str(exc):
-                raise
-            return chess_engine.play_remote_game_native(*native_args)
-    return chess_engine.play_remote_game_native(*native_args)
+    return _run_native_game(
+        chess_engine.play_remote_game_native, native_args,
+        forward_material_score_weight, black_forward_material_score_weight,
+        session_id, game_index,
+    )
 
 
 def _calculate_total_score(

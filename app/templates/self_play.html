@@ -221,8 +221,8 @@
           <input name="forward_material_score_weight" type="number" step="any" value="{{ config.forward_material_score_weight if config else 1.0 }}" />
         </div>
         <div>
-          <label>Max depth <span class="help-icon" title="Maximum engine search depth used by automatic depth scaling. Leave blank to use the default depth of 2. Higher values improve endgame lookahead but take longer.">?</span></label>
-          <input name="max_depth" type="number" min="1" placeholder="default (2)" value="{{ config.max_depth if config else '' }}" />
+          <label>Max depth <span class="help-icon" title="Maximum engine search depth used by automatic depth scaling. Leave blank to use the default depth of 3. Higher values improve endgame lookahead but take longer.">?</span></label>
+          <input name="max_depth" type="number" min="1" placeholder="default (3)" value="{{ config.max_depth if config else '' }}" />
         </div>
         <div>
           <label>Parallel workers <span class="help-icon" title="How many worker processes run self-play games at the same time.">?</span></label>

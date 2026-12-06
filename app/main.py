@@ -33,10 +33,10 @@ from app.games import (
     MATERIAL_SCORE_WEIGHT,
     FORWARD_SCORE_WEIGHT,
     CHECKMATE_WEIGHT,
-    MAX_AUTO_SEARCH_DEPTH,
 )
 from app.parser import parse_pgn_to_dataframe
 from app.self_play import (
+    DEFAULT_SELF_PLAY_MAX_DEPTH,
     SelfPlayConfig,
     get_job_hub,
     load_self_play_job,
@@ -770,9 +770,9 @@ def self_play_run(
     top_k_threshold_value = _parse_optional_float(top_k_score_threshold)
     forward_material_weight_value = _parse_optional_float(forward_material_score_weight)
     try:
-        max_depth_value = int(max_depth) if max_depth and max_depth.strip() else MAX_AUTO_SEARCH_DEPTH
+        max_depth_value = int(max_depth) if max_depth and max_depth.strip() else DEFAULT_SELF_PLAY_MAX_DEPTH
     except ValueError:
-        max_depth_value = MAX_AUTO_SEARCH_DEPTH
+        max_depth_value = DEFAULT_SELF_PLAY_MAX_DEPTH
     config = SelfPlayConfig(
         games=max(1, games),
         max_turns=max(2, max_turns),
@@ -931,9 +931,9 @@ def self_play_start(
     top_k_threshold_value = _parse_optional_float(top_k_score_threshold)
     forward_material_weight_value = _parse_optional_float(forward_material_score_weight)
     try:
-        max_depth_value = int(max_depth) if max_depth and max_depth.strip() else MAX_AUTO_SEARCH_DEPTH
+        max_depth_value = int(max_depth) if max_depth and max_depth.strip() else DEFAULT_SELF_PLAY_MAX_DEPTH
     except ValueError:
-        max_depth_value = MAX_AUTO_SEARCH_DEPTH
+        max_depth_value = DEFAULT_SELF_PLAY_MAX_DEPTH
     mode = opponent_mode.strip().lower() if opponent_mode else "native"
     if mode not in {"native", "lichess"}:
         raise HTTPException(status_code=400, detail="Unsupported self-play opponent mode.")

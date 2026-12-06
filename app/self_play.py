@@ -136,7 +136,6 @@ from app.games import (
     LEGAL_MOVES_WEIGHT,
     MATERIAL_SCORE_WEIGHT,
     PST_SCORE_WEIGHT,
-    MAX_AUTO_SEARCH_DEPTH,
     _auto_search_depth,
     _calculate_forward,
     _calculate_forward_material,
@@ -196,6 +195,7 @@ LOCAL_SELF_PLAY_RESULTS = CACHE_DIR / "self_play_results.json"
 def _neo4j_enabled() -> bool:
     return os.getenv("NEO4J_ENABLED", "").lower() in ("1", "true", "yes", "on")
 SELF_PLAY_JOBS_DIR.mkdir(parents=True, exist_ok=True)
+DEFAULT_SELF_PLAY_MAX_DEPTH = 3
 DEFAULT_SELF_PLAY_WORKERS = min(max(1, os.process_cpu_count() or 1), 48)
 # Job status lives in memory (see SelfPlayJobHub); only each job's worker log
 # file is on disk. Delete a job's status/log once it has been idle for this
@@ -266,7 +266,7 @@ class SelfPlayConfig:
     depth: int | None = None
     # Upper bound for automatically derived search depth. Ignored when a
     # fixed ``depth`` is configured.
-    max_depth: int = MAX_AUTO_SEARCH_DEPTH
+    max_depth: int = DEFAULT_SELF_PLAY_MAX_DEPTH
     # Max parallel worker processes used when running more than one game.
     # If None, defaults to DEFAULT_SELF_PLAY_WORKERS (usually CPU count).
     workers: int | None = None
@@ -2174,7 +2174,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--max-depth",
         type=int,
-        default=MAX_AUTO_SEARCH_DEPTH,
+        default=DEFAULT_SELF_PLAY_MAX_DEPTH,
         help="Maximum search depth used by automatic depth scaling.",
     )
     parser.add_argument(

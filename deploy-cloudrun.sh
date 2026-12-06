@@ -18,7 +18,7 @@ gcloud run deploy "$SERVICE_NAME" \
   --source . \
   --region "$REGION" \
   --allow-unauthenticated \
-  --memory 1Gi \
+  --memory 1536Mi \
   --cpu 2 \
   --timeout 1800 \
   --session-affinity \

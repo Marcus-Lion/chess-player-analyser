@@ -1,0 +1,10 @@
+chess_engine-0.1.0.dist-info/INSTALLER,sha256=5hhM4Q4mYTT9z6QB6PGpUAW81PGNFrYrdXMj4oM_6ak,2
+chess_engine-0.1.0.dist-info/METADATA,sha256=XlU3CLO4EzbBLjmvKF8Q7ZqA8uAygRnXn-lGzoM91W8,178
+chess_engine-0.1.0.dist-info/RECORD,,
+chess_engine-0.1.0.dist-info/REQUESTED,sha256=47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFU,0
+chess_engine-0.1.0.dist-info/WHEEL,sha256=TaIKf5lAAGEk4VpBZdZm7x95yHEoG3pvy-lh-8YcCc8,97
+chess_engine-0.1.0.dist-info/direct_url.json,sha256=k-vk6_dY-xjxkhpJrv3vgTX5XkYXG00t18_Xqa7K2Hc,129
+chess_engine-0.1.0.dist-info/sboms/chess_engine.cyclonedx.json,sha256=r6XvyOOnZQUX5i_RxNbKgW-oGexv9joGCUHoHBoPrsA,41359
+chess_engine-0.1.0.dist-info/uv_cache.json,sha256=S4Oun7r0JX8goooFkQKzx-jn-VdwzvWpDaiSIghh6Js,127
+chess_engine/__init__.py,sha256=9Vde10xsaWwclxSYt9SGV2yMmi-9reIVHG449t02NhU,131
+chess_engine/chess_engine.cp314-win_amd64.pyd,sha256=dCX5nRtqerTUnnuxkmNc5o-uU9iWOKEMNr1DdRB53FA,1174016

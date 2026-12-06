@@ -9,6 +9,7 @@ from pathlib import Path
 import threading
 import pandas as pd
 import chess
+import chess.svg
 import plotly.express as px
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
@@ -505,6 +506,26 @@ def _legal_move_options(board: chess.Board) -> list[str]:
     return [board.san(move) for move in board.legal_moves]
 
 
+def _play_animation_frames(board: chess.Board) -> list[dict]:
+    position = board.copy()
+    moves = []
+    while position.move_stack:
+        moves.append(position.pop())
+    frames = []
+    for move in reversed(moves):
+        pieces = [[chess.square_name(move.from_square), chess.square_name(move.to_square)]]
+        if position.is_castling(move):
+            rank = chess.square_rank(move.from_square)
+            kingside = chess.square_file(move.to_square) > chess.square_file(move.from_square)
+            pieces.append([
+                chess.square_name(chess.square(7 if kingside else 0, rank)),
+                chess.square_name(chess.square(5 if kingside else 3, rank)),
+            ])
+        frames.append({"svg": chess.svg.board(position, size=420), "pieces": pieces})
+        position.push(move)
+    return frames
+
+
 def _append_history(history: list[dict], board: chess.Board, move: chess.Move) -> None:
     san = board.san(move)
     board.push(move)
@@ -561,6 +582,7 @@ def _play_context(
     return {
         "board_svg": svg,
         "board_svg_moves": svg_moves,
+        "animation_frames": _play_animation_frames(board),
         "legal_move_options": legal_move_options,
         "history": history,
         "history_json": json.dumps(history, ensure_ascii=False),

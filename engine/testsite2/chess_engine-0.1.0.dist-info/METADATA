@@ -1,0 +1,6 @@
+Metadata-Version: 2.4
+Name: chess-engine
+Version: 0.1.0
+Requires-Dist: maturin>=1.14.1
+Summary: Native negamax self-play engine for chess-player-analyser
+Requires-Python: >=3.14

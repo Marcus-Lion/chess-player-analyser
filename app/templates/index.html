@@ -1,46 +1,172 @@
 <!doctype html>
-<html>
+<html lang="en">
 <head>
   <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#102437" />
+  <meta name="description" content="Explore chess performance through game analysis, search and experimental self-play from Marcus Lion Quantitative AI." />
   <link rel="icon" href="/static/favicon.png" type="image/png" />
-  <title>Marcus Lion Chess Player Analyser</title>
-  <style>
-    body { font-family: system-ui, sans-serif; margin: 2rem; max-width: 900px; }
-    input, button { font-size: 1rem; padding: .55rem; margin: .25rem 0; }
-    label { display: block; margin-top: 1rem; font-weight: 600; }
-    .card { border: 1px solid #ddd; border-radius: 12px; padding: 1.25rem; }
-    .danger { margin-top: 1rem; border: 1px solid #c0392b; color: #c0392b; background: #fff; border-radius: 6px; cursor: pointer; }
-  </style>
+  <link rel="stylesheet" href="/static/landing.css" />
+  <title>Chess Player Analyser | Marcus Lion</title>
 </head>
 <body>
-  <h1>Marcus Lion Chess Player Analyser</h1>
-  <p>Analyse any public Chess.com user's PGN archive.</p>
-  <p><a href="/self-play">Run self-play harness</a></p>
-  <p><a href="/self-play/analysis">View self-play analysis</a></p>
-  <p><a href="/self-play/players">View self-play players</a></p>
-  <p><a href="/self-play/terminations">View self-play terminations</a></p>
-  <p><a href="/rl">Run RL training</a></p>
-  <p><a href="/documentation">View documentation</a></p>
-  <p><a href="/play">Play a game</a></p>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="site-shell">
+    <header class="site-header">
+      <a class="brand" href="https://marcuslion.com/" aria-label="Marcus Lion Quantitative AI home">
+        <span class="brand-mark" aria-hidden="true">ML</span>
+        <span class="brand-name">MARCUS LION <span>QUANTITATIVE AI</span></span>
+      </a>
+      <nav class="primary-nav" aria-label="Primary navigation">
+        <a href="#analysis">Player analysis</a>
+        <a href="#research">Chess research</a>
+        <a href="#tools">Tools</a>
+      </nav>
+      <a class="header-link" href="https://marcuslion.com/contact.html">Contact <span aria-hidden="true">↗</span></a>
+    </header>
 
-  <form method="post" action="/reboot" onsubmit="return confirm('Restart the application now? Active jobs may be interrupted.');">
-    <button class="danger" type="submit">Reboot app</button>
-  </form>
+    <main id="main">
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="eyebrow-line"></span> MARCUS LION / CHESS RESEARCH</p>
+          <h1 id="hero-title">See the thinking<br />behind <span>every move.</span></h1>
+          <p class="hero-description">Explore a player’s Chess.com archive through performance analysis, individual games and experiments in chess search and self-play.</p>
+          <div class="hero-actions">
+            <a class="button button-gold" href="#analysis">Analyse a player <span aria-hidden="true">→</span></a>
+            <a class="text-link" href="https://marcuslion.com/research/chess-decision-making.html">Explore chess research <span aria-hidden="true">↗</span></a>
+          </div>
+          <div class="hero-caption"><span class="caption-dot" aria-hidden="true"></span> Research-led tools for strategic decision-making</div>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <div class="art-label art-label-top">STRATEGY / 01</div>
+          <svg class="chess-art" viewBox="0 0 480 480" role="presentation" focusable="false">
+            <defs>
+              <pattern id="squares" width="120" height="120" patternUnits="userSpaceOnUse">
+                <rect width="60" height="60" fill="#d5b36c" />
+                <rect x="60" y="60" width="60" height="60" fill="#d5b36c" />
+              </pattern>
+              <linearGradient id="boardShade" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#f3eddf" />
+                <stop offset="1" stop-color="#c9d1d1" />
+              </linearGradient>
+            </defs>
+            <rect width="480" height="480" fill="url(#boardShade)" />
+            <rect width="480" height="480" fill="url(#squares)" opacity=".8" />
+            <g fill="#102437" font-family="Georgia, serif" font-size="88" text-anchor="middle">
+              <text x="90" y="108">♜</text>
+              <text x="330" y="108">♞</text>
+              <text x="210" y="228">♟</text>
+              <text x="390" y="348">♙</text>
+              <text x="150" y="468">♘</text>
+            </g>
+            <path d="M50 350 C130 270 206 300 270 210 S390 150 430 84" fill="none" stroke="#b58a43" stroke-width="3" stroke-dasharray="7 8" />
+            <circle cx="430" cy="84" r="7" fill="#b58a43" />
+          </svg>
+          <div class="art-label art-label-bottom">ANALYSIS · SEARCH · SELF-PLAY</div>
+        </div>
+        <div class="hero-index" aria-hidden="true">01 — 03</div>
+      </section>
 
-  <div class="card">
-    <form method="post" action="/analyse">
-      <label>Chess.com username</label>
-      <input name="username" value="mdvx01" required />
+      <section class="analysis-section section-wrap" id="analysis" aria-labelledby="analysis-title">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow eyebrow-dark"><span class="eyebrow-line"></span> PLAYER ANALYSIS</p>
+            <h2 id="analysis-title">Start with a player.</h2>
+          </div>
+          <p>Enter a public Chess.com username to explore their game archive and performance patterns.</p>
+        </div>
+        <div class="analysis-panel">
+          <form class="analysis-form" method="post" action="/analyse">
+            <div class="form-heading">
+              <span class="form-step">01</span>
+              <div>
+                <h3>Analyse a game archive</h3>
+                <p>Use a public Chess.com profile. No password required.</p>
+              </div>
+            </div>
+            <div class="form-grid">
+              <div class="field field-wide">
+                <label for="username">Chess.com username</label>
+                <input id="username" name="username" value="mdvx01" autocomplete="off" required />
+              </div>
+              <div class="field">
+                <label for="timezone">Timezone</label>
+                <input id="timezone" name="timezone" value="America/New_York" autocomplete="off" />
+              </div>
+              <div class="field">
+                <label for="breakpoint_iso">Optional breakpoint</label>
+                <input id="breakpoint_iso" name="breakpoint_iso" value="" placeholder="2026-05-18T00:00:00-04:00" aria-describedby="breakpoint-help" />
+                <span class="field-help" id="breakpoint-help">ISO date and time, including timezone offset</span>
+              </div>
+            </div>
+            <div class="form-bottom">
+              <label class="check-label" for="force_refresh">
+                <input id="force_refresh" type="checkbox" name="force_refresh" value="1" checked />
+                <span>Refresh archive from Chess.com</span>
+              </label>
+              <button class="button button-navy" type="submit">Analyse archive <span aria-hidden="true">→</span></button>
+            </div>
+          </form>
+          <aside class="analysis-aside" aria-label="Analysis overview">
+            <p class="aside-kicker">A closer look</p>
+            <h3>From archive<br />to insight.</h3>
+            <ul>
+              <li><span>01</span> Performance over time</li>
+              <li><span>02</span> Game and move patterns</li>
+              <li><span>03</span> Individual match records</li>
+            </ul>
+            <div class="aside-note">Chess analytics · Open research</div>
+          </aside>
+        </div>
+      </section>
 
-      <label>Timezone</label>
-      <input name="timezone" value="America/New_York" />
+      <section class="research-band" id="research" aria-labelledby="research-title">
+        <div class="section-wrap research-content">
+          <div>
+            <p class="eyebrow"><span class="eyebrow-line"></span> OPEN RESEARCH / CHESS</p>
+            <h2 id="research-title">Chess, search<br />and self-play.</h2>
+          </div>
+          <div class="research-copy">
+            <p>Explore strategic decision-making through chess analytics, classical search and experimental self-play.</p>
+            <a class="text-link text-link-light" href="https://marcuslion.com/research/chess-decision-making.html">Explore chess research <span aria-hidden="true">↗</span></a>
+          </div>
+          <span class="research-mark" aria-hidden="true">♞</span>
+        </div>
+      </section>
 
-      <label>Optional breakpoint</label>
-      <input name="breakpoint_iso" value="" placeholder="2026-05-18T00:00:00-04:00" size="35" />
+      <section class="tools-section section-wrap" id="tools" aria-labelledby="tools-title">
+        <div class="section-heading tools-heading">
+          <div>
+            <p class="eyebrow eyebrow-dark"><span class="eyebrow-line"></span> THE RESEARCH DESK</p>
+            <h2 id="tools-title">More ways to explore.</h2>
+          </div>
+          <p>Continue into experiments, interactive play and the technical library.</p>
+        </div>
+        <div class="tool-grid">
+          <a class="tool-card" href="/self-play"><span class="tool-number">01 / EXPERIMENT</span><strong>Run self-play harness</strong><span class="tool-arrow" aria-hidden="true">↗</span></a>
+          <a class="tool-card" href="/self-play/analysis"><span class="tool-number">02 / RESULTS</span><strong>View self-play analysis</strong><span class="tool-arrow" aria-hidden="true">↗</span></a>
+          <a class="tool-card" href="/self-play/players"><span class="tool-number">03 / PLAYERS</span><strong>View self-play players</strong><span class="tool-arrow" aria-hidden="true">↗</span></a>
+          <a class="tool-card" href="/self-play/terminations"><span class="tool-number">04 / OUTCOMES</span><strong>View self-play terminations</strong><span class="tool-arrow" aria-hidden="true">↗</span></a>
+          <a class="tool-card" href="/rl"><span class="tool-number">05 / LEARNING</span><strong>Run RL training</strong><span class="tool-arrow" aria-hidden="true">↗</span></a>
+          <a class="tool-card" href="/play"><span class="tool-number">06 / INTERACTIVE</span><strong>Play a game</strong><span class="tool-arrow" aria-hidden="true">↗</span></a>
+          <a class="tool-card tool-card-wide" href="/documentation"><span class="tool-number">07 / LIBRARY</span><strong>View documentation</strong><span class="tool-arrow" aria-hidden="true">↗</span></a>
+        </div>
+      </section>
+    </main>
 
-      <label><input type="checkbox" name="force_refresh" value="1" /> Force refresh from Chess.com</label>
-      <button type="submit">Analyse</button>
-    </form>
+    <footer class="site-footer">
+      <a class="brand footer-brand" href="https://marcuslion.com/">
+        <span class="brand-mark" aria-hidden="true">ML</span>
+        <span class="brand-name">MARCUS LION <span>QUANTITATIVE AI</span></span>
+      </a>
+      <p>Research-led engineering · Chess, search and self-play</p>
+      <div class="footer-actions">
+        <a href="https://marcuslion.com/">Marcuslion.com <span aria-hidden="true">↗</span></a>
+        <form method="post" action="/reboot" onsubmit="return confirm('Restart the application now? Active jobs may be interrupted.');">
+          <button class="reboot-button" type="submit">Reboot app</button>
+        </form>
+      </div>
+    </footer>
   </div>
 </body>
 </html>

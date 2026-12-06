@@ -11,7 +11,7 @@
     .board-wrap svg { max-width: 100%; height: auto; display: block; }
     .board-wrap.movable svg { cursor: pointer; touch-action: none; }
     .muted { color: #666; }
-    .error { color: #b00020; }
+    .error { color: #7a0015; background: #fff0f1; border: 2px solid #b00020; border-radius: 8px; padding: .8rem 1rem; margin-bottom: 1rem; font-size: 1.1rem; font-weight: 700; }
     .message { color: #0b6; }
     .moves { display: flex; flex-wrap: wrap; gap: .4rem; }
     .moves button { padding: .35rem .55rem; }
@@ -56,6 +56,7 @@
 
   <div class="layout">
     <div>
+      {% if error %}<div class="error" role="alert">{{ error }}</div>{% endif %}
       <div class="panel">
         <div class="board-wrap{% if can_move %} movable{% endif %}" id="board-wrap">
           {{ board_svg | safe }}
@@ -69,7 +70,6 @@
           <div><strong>You:</strong> {{ human_label }}</div>
           <div><strong>Engine:</strong> {{ engine_label }}</div>
           {% if message %}<div class="message">{{ message }}</div>{% endif %}
-          {% if error %}<div class="error">{{ error }}</div>{% endif %}
         </div>
 
         {% if result_summary %}
@@ -122,6 +122,7 @@
       const boardControlToggle = document.getElementById('board_control_toggle');
       const svgPlain = {{ board_svg | tojson }};
       const svgMoves = {{ board_svg_moves | tojson }};
+      const animationFrames = {{ animation_frames | tojson }};
       const moveForm = document.getElementById('moveForm');
       const moveUciInput = document.getElementById('move_uci');
 
@@ -131,6 +132,54 @@
       function currentSvg() {
         return boardWrap.querySelector('svg');
       }
+
+      function squarePosition(square) {
+        return { x: 15 + (square.charCodeAt(0) - 97) * 45, y: 15 + (8 - Number(square[1])) * 45 };
+      }
+
+      async function animateMoves() {
+        if (!animationFrames.length || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        boardWrap.style.pointerEvents = 'none';
+        boardControlToggle.disabled = true;
+        if (moveForm) moveForm.querySelectorAll('button').forEach(button => button.disabled = true);
+        try {
+          for (const frame of animationFrames) {
+            boardWrap.innerHTML = frame.svg;
+            const svg = currentSvg();
+            const moving = frame.pieces.map(([from, to]) => {
+              const start = squarePosition(from);
+              const end = squarePosition(to);
+              const piece = Array.from(svg.querySelectorAll('use')).find(el => {
+                const match = /translate\(([-\d.]+)[,\s]+([-\d.]+)\)/.exec(el.getAttribute('transform') || '');
+                return match && Number(match[1]) === start.x && Number(match[2]) === start.y;
+              });
+              if (piece) svg.appendChild(piece);
+              return { piece, start, end };
+            });
+            await new Promise(resolve => {
+              let started;
+              function step(time) {
+                if (started === undefined) started = time;
+                const progress = Math.min((time - started) / 250, 1);
+                const eased = progress * (2 - progress);
+                for (const { piece, start, end } of moving) {
+                  if (piece) piece.setAttribute('transform', `translate(${start.x + (end.x - start.x) * eased}, ${start.y + (end.y - start.y) * eased})`);
+                }
+                if (progress < 1) requestAnimationFrame(step);
+                else resolve();
+              }
+              requestAnimationFrame(step);
+            });
+          }
+        } finally {
+          boardWrap.innerHTML = boardControlToggle.checked ? svgMoves : svgPlain;
+          boardWrap.style.pointerEvents = '';
+          boardControlToggle.disabled = false;
+          if (moveForm) moveForm.querySelectorAll('button').forEach(button => button.disabled = false);
+        }
+      }
+
+      animateMoves();
 
       function setSelected(square) {
         selected = square;

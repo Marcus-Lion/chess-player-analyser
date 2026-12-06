@@ -1,9 +1,9 @@
 name: CI and Cloud Run deployment
 on:
   push:
-    branches: [main]
+    branches: [main, develop]
   pull_request:
-    branches: [main]
+    branches: [main, develop]
   workflow_dispatch:
 
 permissions:
@@ -25,9 +25,10 @@ jobs:
           grep -F 'session_id=ci-session move_id=ci-session-000002-000001' moves.log
           grep -F 'session_id=ci-session move_id=ci-session-000002-000002' moves.log
 
-  deploy:
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+  deploy-production:
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
     needs: test
+    environment: production
     runs-on: ubuntu-latest
     concurrency:
       group: chess-analyser-production
@@ -53,3 +54,34 @@ jobs:
         run: bash deploy-cloudrun.sh
       - name: Verify production HTTP response
         run: curl --fail --silent --show-error --retry 5 --retry-all-errors --max-time 60 https://chess-player-analyser-859165106671.us-central1.run.app/ -o /dev/null
+
+  deploy-qa:
+    if: github.ref == 'refs/heads/develop' && github.event_name != 'pull_request'
+    needs: test
+    environment: qa
+    runs-on: ubuntu-latest
+    concurrency:
+      group: chess-analyser-qa
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_QA_SERVICE_ACCOUNT }}
+          project_id: chess-player-502601
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: Deploy isolated private QA service
+        run: |
+          gcloud run deploy chess-player-analyser-qa \
+            --project chess-player-502601 --source . --region us-central1 \
+            --no-allow-unauthenticated --memory 2Gi --cpu 2 --timeout 1800 \
+            --session-affinity --no-cpu-throttling --min-instances 0 \
+            --set-env-vars NEO4J_ENABLED=false
+      - name: Verify QA revision readiness
+        run: |
+          gcloud run services describe chess-player-analyser-qa --project chess-player-502601 --region us-central1 --format=json > qa-service.json
+          python -c 'import json; s=json.load(open("qa-service.json"))["status"]; assert s["latestCreatedRevisionName"] == s["latestReadyRevisionName"]; assert any(c["type"]=="Ready" and c["status"]=="True" for c in s["conditions"]); print(s["url"])'

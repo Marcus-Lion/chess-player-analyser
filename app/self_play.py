@@ -586,6 +586,8 @@ def _play_lichess_self_game(
             depth=config.depth,
             max_depth=config.max_depth,
             top_k_score_threshold=config.top_k_score_threshold,
+            session_id=os.environ.get("SELF_PLAY_JOB_ID") or run_id or uuid4().hex,
+            game_index=game_index,
         )
     except Exception:
         traceback.print_exc()
@@ -1446,6 +1448,8 @@ def play_self_game(config: SelfPlayConfig, game_index: int, run_id: str | None =
             depth=config.depth,
             max_depth=config.max_depth,
             top_k_score_threshold=config.top_k_score_threshold,
+            session_id=os.environ.get("SELF_PLAY_JOB_ID") or run_id or uuid4().hex,
+            game_index=game_index,
         )
         # Rebuild the presentation board/PGN after the native loop. This is
         # linear formatting work; search, move generation, and board mutation
@@ -2092,6 +2096,7 @@ def start_self_play_job(config: SelfPlayConfig) -> dict:
     # machinery, yielding "No module named app.self_play_worker". Putting the
     # project root on PYTHONPATH makes the import robust in every environment.
     env = dict(os.environ)
+    env["SELF_PLAY_JOB_ID"] = job_id
     existing_pythonpath = env.get("PYTHONPATH", "")
     env["PYTHONPATH"] = (
         str(BASE_DIR) + (os.pathsep + existing_pythonpath if existing_pythonpath else "")

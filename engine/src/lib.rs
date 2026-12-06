@@ -211,6 +211,8 @@ fn choose_weighted_move(
     top_k_score_threshold=Some(3.0),
     forward_material_score_weight=0.25,
     black_forward_material_score_weight=0.25,
+    session_id="standalone",
+    game_index=1,
 ))]
 #[allow(clippy::too_many_arguments)]
 #[cfg(feature = "python")]
@@ -233,6 +235,8 @@ fn play_self_game_native(
     top_k_score_threshold: Option<f64>,
     forward_material_score_weight: f64,
     black_forward_material_score_weight: f64,
+    session_id: &str,
+    game_index: u32,
 ) -> PyResult<(String, String, u32, Vec<String>, u64, Vec<f64>)> {
     let mut pos = parse_position(fen)?;
     let mut rng = StdRng::seed_from_u64(seed);
@@ -274,7 +278,7 @@ fn play_self_game_native(
         let move_number = moves.len() + 1;
         let side = if pos.turn() == shakmaty::Color::White { "White" } else { "Black" };
         println!(
-            "[self-play] move {move_number}: {side} played {} at depth {move_depth} ({search_evals} evals)",
+            "[self-play] session_id={session_id} move_id={session_id}-{game_index:06}-{move_number:06} move {move_number}: {side} played {} at depth {move_depth} ({search_evals} evals)",
             chosen.to_uci(CastlingMode::Standard)
         );
         let _ = std::io::stdout().flush();
@@ -325,6 +329,8 @@ fn play_self_game_native(
     top_k_score_threshold=Some(3.0),
     forward_material_score_weight=0.25,
     black_forward_material_score_weight=0.25,
+    session_id="standalone",
+    game_index=1,
 ))]
 #[allow(clippy::too_many_arguments)]
 #[cfg(feature = "python")]
@@ -352,6 +358,8 @@ fn play_remote_game_native(
     top_k_score_threshold: Option<f64>,
     forward_material_score_weight: f64,
     black_forward_material_score_weight: f64,
+    session_id: &str,
+    game_index: u32,
 ) -> PyResult<(String, String, u32, Vec<String>, u64, Vec<f64>, String, bool)> {
     let mut color_rng = StdRng::seed_from_u64(seed ^ 0xA5A5_A5A5_5A5A_5A5A);
     let local_plays_white = play_as_white.unwrap_or_else(|| color_rng.random());
@@ -408,6 +416,10 @@ fn play_remote_game_native(
                             let mv = parsed
                                 .to_move(&pos)
                                 .map_err(|e| PyValueError::new_err(format!("illegal move {uci:?}: {e}")))?;
+                            let move_number = moves.len() + 1;
+                            let side = if pos.turn() == shakmaty::Color::White { "White" } else { "Black" };
+                            println!("[self-play] session_id={session_id} move_id={session_id}-{game_index:06}-{move_number:06} move {move_number}: {side} played {uci}");
+                            let _ = std::io::stdout().flush();
                             pos.play_unchecked(mv);
                             moves.push(uci.clone());
                             *repetitions.entry(zobrist(&pos)).or_insert(0) += 1;
@@ -437,6 +449,10 @@ fn play_remote_game_native(
                         let mv = parsed
                             .to_move(&pos)
                             .map_err(|e| PyValueError::new_err(format!("illegal move {uci:?}: {e}")))?;
+                        let move_number = moves.len() + 1;
+                        let side = if pos.turn() == shakmaty::Color::White { "White" } else { "Black" };
+                        println!("[self-play] session_id={session_id} move_id={session_id}-{game_index:06}-{move_number:06} move {move_number}: {side} played {uci}");
+                        let _ = std::io::stdout().flush();
                         pos.play_unchecked(mv);
                         moves.push(uci.clone());
                         *repetitions.entry(zobrist(&pos)).or_insert(0) += 1;
@@ -497,6 +513,10 @@ fn play_remote_game_native(
         evals += search_evals;
         let uci = chosen.to_uci(CastlingMode::Standard).to_string();
         remote.call_method1("make_move", (game_id.as_str(), uci.as_str()))?;
+        let move_number = moves.len() + 1;
+        let side = if pos.turn() == shakmaty::Color::White { "White" } else { "Black" };
+        println!("[self-play] session_id={session_id} move_id={session_id}-{game_index:06}-{move_number:06} move {move_number}: {side} played {uci} at depth {move_depth} ({search_evals} evals)");
+        let _ = std::io::stdout().flush();
         pos.play_unchecked(chosen);
         moves.push(uci);
         *repetitions.entry(zobrist(&pos)).or_insert(0) += 1;

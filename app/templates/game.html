@@ -208,6 +208,7 @@
         <div class="controls">
           <button type="button" id="first_btn">⏮</button>
           <button type="button" id="prev_btn">◀</button>
+          <button type="button" id="replay_btn">Play</button>
           <button type="button" id="next_btn">▶</button>
           <button type="button" id="last_btn">⏭</button>
           <label><input type="checkbox" id="board_control_toggle" /> Board Control</label>
@@ -351,11 +352,57 @@
         };
       }
 
-      function render(index) {
+      const replay = document.getElementById('replay_btn');
+      replay.disabled = positions.length < 2;
+      let timer = null;
+
+      function pause() {
+        clearInterval(timer);
+        timer = null;
+        replay.textContent = 'Play';
+      }
+
+      function pieces(side) {
+        const result = new Map();
+        for (const node of boardWrap.querySelectorAll('svg use[transform]')) {
+          const name = node.href.baseVal;
+          if (!name.startsWith('#' + side.toLowerCase() + '-')) continue;
+          const transform = node.transform.baseVal.getItem(0).matrix;
+          const x = transform.e, y = transform.f;
+          result.set(name + ':' + x + ',' + y, { node, name, x, y });
+        }
+        return result;
+      }
+
+      function animateMove(before, after) {
+        // Only the moving side changes squares. Castling changes two pieces.
+        const removed = [...before].filter(([key]) => !after.has(key)).map(([, piece]) => piece);
+        for (const [key, target] of after) {
+          if (before.has(key)) continue;
+          const source = removed.find(piece => piece.name === target.name)
+            || (removed.length === 1 && removed[0]); // Promotion or its reverse.
+          if (!source) continue;
+          const group = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+          target.node.parentNode.append(group);
+          group.append(target.node);
+          group.animate([
+            { transform: 'translate(' + (source.x - target.x) + 'px,' + (source.y - target.y) + 'px)' },
+            { transform: 'translate(0,0)' },
+          ], { duration: 260, easing: 'ease-in-out' });
+        }
+      }
+
+      function render(index, playing = false) {
+        if (!playing || index === positions.length - 1) pause();
+        const side = positions[Math.max(current, index)].side;
+        const animate = Math.abs(index - current) === 1 && side
+          && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const before = animate && pieces(side);
         const pos = positions[index];
         current = index;
         slider.value = String(index);
         boardWrap.innerHTML = boardControlToggle.checked ? pos.svg_moves : pos.svg;
+        if (animate) animateMove(before, pieces(side));
         const totals = forwardTotals(pos);
         forwardNet.textContent = integerFormat.format(pos.forward_score);
         forwardSummary.textContent = `White ${integerFormat.format(totals.white)} vs Black ${integerFormat.format(totals.black)}`;
@@ -396,6 +443,16 @@
         }
       }
 
+      replay.addEventListener('click', () => {
+        if (timer !== null) return pause();
+        if (current === positions.length - 1) render(0);
+        replay.textContent = 'Pause';
+        timer = setInterval(() => render(current + 1, true), 1000);
+      });
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) pause();
+      });
+
       firstBtn.addEventListener('click', () => render(0));
       prevBtn.addEventListener('click', () => render(Math.max(0, current - 1)));
       nextBtn.addEventListener('click', () => render(Math.min(positions.length - 1, current + 1)));
@@ -410,6 +467,7 @@
       });
 
       document.addEventListener('keydown', (event) => {
+        if (event.target === slider) return;
         if (event.key === 'ArrowLeft') render(Math.max(0, current - 1));
         if (event.key === 'ArrowRight') render(Math.min(positions.length - 1, current + 1));
       });

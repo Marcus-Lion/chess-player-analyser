@@ -21,3 +21,4 @@ youtube-chess-videos/data/transcripts/
 youtube-chess-videos/data/analysis/
 youtube-chess-videos/reports/generated/
 youtube-chess-videos/.env*
+gha-creds-*.json

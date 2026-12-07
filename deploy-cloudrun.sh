@@ -17,7 +17,7 @@ REGION="${REGION:-us-central1}"
 gcloud run deploy "$SERVICE_NAME" \
   --source . \
   --region "$REGION" \
-  --allow-unauthenticated \
+  --quiet \
   --memory 2Gi \
   --cpu 2 \
   --timeout 1800 \

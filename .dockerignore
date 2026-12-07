@@ -12,4 +12,4 @@ __pycache__
 .claude
 .full_logs.txt
 .logs.json
-
+gha-creds-*.json

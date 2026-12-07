@@ -27,7 +27,7 @@ jobs:
           if grep -Eq '(session_id=|move_id=|ci-session)' moves.log; then exit 1; fi
 
   deploy-production:
-    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     needs: test
     environment: production
     runs-on: ubuntu-latest
@@ -39,16 +39,10 @@ jobs:
       id-token: write
     steps:
       - uses: actions/checkout@v4
-      - name: Check deployment configuration
-        env:
-          PROVIDER: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
-          ACCOUNT: ${{ vars.GCP_SERVICE_ACCOUNT }}
-        run: |
-          test -n "$PROVIDER" && test -n "$ACCOUNT" || { echo "::error::Configure GCP_WORKLOAD_IDENTITY_PROVIDER and GCP_SERVICE_ACCOUNT repository variables"; exit 1; }
       - uses: google-github-actions/auth@v2
         with:
-          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
-          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER || 'projects/859165106671/locations/global/workloadIdentityPools/chess-prod-github/providers/github-main' }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT || 'chess-prod-deployer@chess-player-502601.iam.gserviceaccount.com' }}
           project_id: chess-player-502601
       - uses: google-github-actions/setup-gcloud@v2
       - name: Deploy existing Cloud Run service
@@ -57,7 +51,7 @@ jobs:
         run: curl --fail --silent --show-error --retry 5 --retry-all-errors --max-time 60 https://chess-player-analyser-859165106671.us-central1.run.app/ -o /dev/null
 
   deploy-qa:
-    if: github.ref == 'refs/heads/develop' && github.event_name != 'pull_request'
+    if: github.ref == 'refs/heads/develop' && github.event_name == 'workflow_dispatch'
     needs: test
     environment: qa
     runs-on: ubuntu-latest

@@ -18,13 +18,13 @@ jobs:
         run: docker build -t chess-analyser:ci .
       - name: Run Python tests
         run: docker run --rm -v "$PWD/tests:/app/tests:ro" chess-analyser:ci python -m unittest discover -s tests -v
-      - name: Verify session and move numbers in native logs
+      - name: Verify game and move numbers in native logs
         run: |
           docker run --rm chess-analyser:ci python -c 'import chess_engine; chess_engine.play_self_game_native("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", 2, 1, 42, 1., 1., 1., 0., 1., 1., 1., 0., 1., depth=1, session_id="ci-session", game_index=2)' > moves.log
           cat moves.log
-          grep -F 'session_id=ci-session move 1:' moves.log
-          grep -F 'session_id=ci-session move 2:' moves.log
-          if grep -Fq 'move_id=' moves.log; then exit 1; fi
+          grep -F '[self-play] game 2 move 1:' moves.log
+          grep -F '[self-play] game 2 move 2:' moves.log
+          if grep -Eq '(session_id=|move_id=|ci-session)' moves.log; then exit 1; fi
 
   deploy-production:
     if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'

@@ -238,7 +238,7 @@ fn play_self_game_native(
     session_id: &str,
     game_index: u32,
 ) -> PyResult<(String, String, u32, Vec<String>, u64, Vec<f64>)> {
-    let _ = game_index; // Keep the Python keyword compatible with existing callers.
+    let _ = session_id; // Keep the Python keyword compatible with existing callers.
     let mut pos = parse_position(fen)?;
     let mut rng = StdRng::seed_from_u64(seed);
     let mut repetitions = HashMap::new();
@@ -279,7 +279,7 @@ fn play_self_game_native(
         let move_number = moves.len() + 1;
         let side = if pos.turn() == shakmaty::Color::White { "White" } else { "Black" };
         println!(
-            "[self-play] session_id={session_id} move {move_number}: {side} played {} at depth {move_depth} ({search_evals} evals)",
+            "[self-play] game {game_index} move {move_number}: {side} played {} at depth {move_depth} ({search_evals} evals)",
             chosen.to_uci(CastlingMode::Standard)
         );
         let _ = std::io::stdout().flush();
@@ -362,7 +362,7 @@ fn play_remote_game_native(
     session_id: &str,
     game_index: u32,
 ) -> PyResult<(String, String, u32, Vec<String>, u64, Vec<f64>, String, bool)> {
-    let _ = game_index; // Keep the Python keyword compatible with existing callers.
+    let _ = session_id; // Keep the Python keyword compatible with existing callers.
     let mut color_rng = StdRng::seed_from_u64(seed ^ 0xA5A5_A5A5_5A5A_5A5A);
     let local_plays_white = play_as_white.unwrap_or_else(|| color_rng.random());
     let color = if local_plays_white { "white" } else { "black" };
@@ -420,7 +420,7 @@ fn play_remote_game_native(
                                 .map_err(|e| PyValueError::new_err(format!("illegal move {uci:?}: {e}")))?;
                             let move_number = moves.len() + 1;
                             let side = if pos.turn() == shakmaty::Color::White { "White" } else { "Black" };
-                            println!("[self-play] session_id={session_id} move {move_number}: {side} played {uci}");
+                            println!("[self-play] game {game_index} move {move_number}: {side} played {uci}");
                             let _ = std::io::stdout().flush();
                             pos.play_unchecked(mv);
                             moves.push(uci.clone());
@@ -453,7 +453,7 @@ fn play_remote_game_native(
                             .map_err(|e| PyValueError::new_err(format!("illegal move {uci:?}: {e}")))?;
                         let move_number = moves.len() + 1;
                         let side = if pos.turn() == shakmaty::Color::White { "White" } else { "Black" };
-                        println!("[self-play] session_id={session_id} move {move_number}: {side} played {uci}");
+                        println!("[self-play] game {game_index} move {move_number}: {side} played {uci}");
                         let _ = std::io::stdout().flush();
                         pos.play_unchecked(mv);
                         moves.push(uci.clone());
@@ -517,7 +517,7 @@ fn play_remote_game_native(
         remote.call_method1("make_move", (game_id.as_str(), uci.as_str()))?;
         let move_number = moves.len() + 1;
         let side = if pos.turn() == shakmaty::Color::White { "White" } else { "Black" };
-        println!("[self-play] session_id={session_id} move {move_number}: {side} played {uci} at depth {move_depth} ({search_evals} evals)");
+        println!("[self-play] game {game_index} move {move_number}: {side} played {uci} at depth {move_depth} ({search_evals} evals)");
         let _ = std::io::stdout().flush();
         pos.play_unchecked(chosen);
         moves.push(uci);

@@ -75,6 +75,13 @@
     .positions-table .black-group { border-left: 1rem solid transparent; }
     .muted { color: #666; }
     .board-wrap svg { max-width: 100%; height: auto; display: block; }
+    .board-wrap.flipped svg { transform: rotate(180deg); }
+    .board-wrap.flipped svg > g[transform] > path {
+      transform-box: fill-box;
+      transform-origin: center;
+      transform: rotate(180deg);
+    }
+    .controls #flip_btn[aria-pressed="true"] { outline: 2px solid currentColor; }
     .board-panel { display: flex; flex-direction: column; }
     .board-panel .board-wrap { order: 1; }
     .board-panel .controls { order: 2; }
@@ -211,6 +218,7 @@
           <button type="button" id="replay_btn">Play</button>
           <button type="button" id="next_btn">▶</button>
           <button type="button" id="last_btn">⏭</button>
+          <button type="button" id="flip_btn" aria-pressed="false" title="Switch between White and Black at the bottom">Flip sides</button>
           <label><input type="checkbox" id="board_control_toggle" /> Board Control</label>
           <span id="position_label" class="position-label muted">Start position</span>
         </div>
@@ -352,6 +360,27 @@
         };
       }
 
+      const flipBtn = document.getElementById('flip_btn');
+      flipBtn.addEventListener('click', () => {
+        const flipped = boardWrap.classList.toggle('flipped');
+        flipBtn.setAttribute('aria-pressed', String(flipped));
+        orientPieces();
+      });
+
+      function orientPieces() {
+        const flipped = flipBtn.getAttribute('aria-pressed') === 'true';
+        const square = boardWrap.querySelector('rect.square');
+        if (!square) return;
+        const half = square.width.baseVal.value / 2;
+        for (const piece of boardWrap.querySelectorAll('use[transform]')) {
+          if (!/^#(white|black)-/.test(piece.href.baseVal)) continue;
+          // Preserve the leading translation used to animate adjacent positions.
+          const original = piece.dataset.originalTransform ?? piece.getAttribute('transform');
+          piece.dataset.originalTransform = original;
+          piece.setAttribute('transform', original + (flipped ? ` rotate(180 ${half} ${half})` : ''));
+        }
+      }
+
       const replay = document.getElementById('replay_btn');
       replay.disabled = positions.length < 2;
       let timer = null;
@@ -402,6 +431,7 @@
         current = index;
         slider.value = String(index);
         boardWrap.innerHTML = boardControlToggle.checked ? pos.svg_moves : pos.svg;
+        if (flipBtn.getAttribute('aria-pressed') === 'true') orientPieces();
         if (animate) animateMove(before, pieces(side));
         const totals = forwardTotals(pos);
         forwardNet.textContent = integerFormat.format(pos.forward_score);

@@ -245,13 +245,15 @@ def _rl_config_from_form(
 def _make_charts(df: pd.DataFrame) -> dict[str, str]:
     charts = {}
 
-    recent_games = df.tail(500)
+    now = pd.Timestamp.now(tz="UTC")
+    timestamps = pd.to_datetime(df["utc_datetime"], utc=True, errors="coerce")
+    recent_games = df.loc[timestamps.between(now - pd.Timedelta(days=30), now)]
     games = recent_games.loc[recent_games["score"].isin([0, 0.5, 1]) & (recent_games["opponent_rating"] > 0)].copy()
     if not games.empty:
         games["performance_rating"] = [performance_rating(rating, score)
                                        for rating, score in zip(games["opponent_rating"], games["score"])]
         fig = px.bar(games, x="game_index", y="performance_rating",
-                     title="Estimated performance rating by game (last 500 games)",
+                     title="Estimated performance rating by game (last 30 days)",
                      labels={"game_index": "Game", "performance_rating": "Performance rating"},
                      hover_data=["local_datetime", "opponent", "opponent_rating", "result"])
         charts["game_performance"] = _fig_html(fig)
@@ -1448,8 +1450,10 @@ def analyse(
 
     key = (csv_path, username, timezone, breakpoint_iso, _digest(pgn_text))
     with _cache_lock:
-        report = _reports.get(key)
-    if report is not None and not force_refresh:
+        cached = _reports.get(key)
+    now = pd.Timestamp.now(tz="UTC")
+    if cached is not None and not force_refresh and now < cached[0]:
+        report = cached[1]
         return templates.TemplateResponse("user.html", {"request": request, **report})
 
     df = parse_pgn_to_dataframe(pgn_text, username=username, tz_name=timezone)
@@ -1470,5 +1474,11 @@ def analyse(
         "charts": charts,
         "prepost_rows": prepost_rows,
     }
-    _remember(_reports, key, report)
+    # Expire the report as soon as a game leaves the rolling 30-day charts.
+    timestamps = pd.to_datetime(df["utc_datetime"], utc=True, errors="coerce")
+    expiry = timestamps + pd.Timedelta(days=30)
+    next_change = timestamps[timestamps > now].min()
+    changes = (expiry[expiry >= now].min(), next_change)
+    expires_at = min((t for t in changes if pd.notna(t)), default=now + pd.Timedelta(days=30))
+    _remember(_reports, key, (expires_at, report))
     return templates.TemplateResponse("user.html", {"request": request, **report})

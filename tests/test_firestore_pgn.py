@@ -1,0 +1,148 @@
+import os
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import Mock, patch
+
+from app import firestore_pgn, main
+
+
+class Snapshot:
+    def __init__(self, value):
+        self.value = value
+        self.exists = value is not None
+
+    def to_dict(self):
+        return self.value
+
+
+class Document:
+    def __init__(self, data, path):
+        self.data = data
+        self.path = path
+
+    def collection(self, name):
+        return Collection(self.data, self.path + (name,))
+
+    def get(self):
+        return Snapshot(self.data.get(self.path))
+
+    def set(self, value):
+        self.data[self.path] = value
+
+
+class Collection:
+    def __init__(self, data, path):
+        self.data = data
+        self.path = path
+
+    def document(self, key):
+        return Document(self.data, self.path + (key,))
+
+
+class Client:
+    def __init__(self):
+        self.data = {}
+
+    def collection(self, name):
+        return Collection(self.data, (name,))
+
+
+class FirestorePgnTests(unittest.TestCase):
+    def test_roundtrip_chunking_and_case(self):
+        client = Client()
+        store = firestore_pgn.FirestorePgnStore(client)
+        with patch.object(firestore_pgn, "CHUNK_SIZE", 10):
+            text = "[Event \"é\"]\n" + "0123456789" * 100
+            store.put("Player", text)
+        self.assertGreater(len(client.data), 2)
+        self.assertEqual(store.get("player"), text)
+        self.assertIsNone(store.get("other"))
+
+    def test_incomplete_generation_is_rejected(self):
+        client = Client()
+        store = firestore_pgn.FirestorePgnStore(client)
+        store.put("player", "games")
+        chunk = next(key for key in client.data if len(key) == 4)
+        del client.data[chunk]
+        with self.assertRaises(ValueError):
+            store.get("player")
+
+    def test_disabled_does_not_import_client(self):
+        with patch.dict(os.environ, {"CHESSCOM_FIRESTORE_ENABLED": "false"}):
+            self.assertIsNone(firestore_pgn.get_store())
+
+
+class CacheFlowTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.cache_patch = patch.object(main, "CACHE_DIR", Path(self.tmp.name))
+        self.cache_patch.start()
+        self.addCleanup(self.cache_patch.stop)
+        self.store = Mock()
+        self.store.get.return_value = None
+        self.store_patch = patch.object(main, "get_store", return_value=self.store)
+        self.store_patch.start()
+        self.addCleanup(self.store_patch.stop)
+        self.limit_patch = patch.object(main, "limit_pgn", side_effect=lambda text: text)
+        self.limit_patch.start()
+        self.addCleanup(self.limit_patch.stop)
+        self.client_patch = patch.object(main, "ChessComClient")
+        self.client = self.client_patch.start()
+        self.addCleanup(self.client_patch.stop)
+        self.client.return_value.fetch_all_pgn.return_value = "fetched"
+
+    def test_restore_after_local_loss(self):
+        self.store.get.return_value = "durable"
+        self.assertEqual(main._ensure_pgn("Player"), "durable")
+        self.assertEqual((Path(self.tmp.name) / "player.pgn").read_text(), "durable")
+        self.client.assert_not_called()
+
+    def test_existing_local_migrated_only_if_remote_missing(self):
+        (Path(self.tmp.name) / "player.pgn").write_text("local")
+        self.assertEqual(main._ensure_pgn("player"), "local")
+        self.store.put.assert_called_once_with("player", "local")
+        self.store.reset_mock()
+        self.store.get.return_value = "remote"
+        self.assertEqual(main._ensure_pgn("player"), "local")
+        self.store.put.assert_not_called()
+
+    def test_fetch_and_force_refresh_persist(self):
+        self.assertEqual(main._ensure_pgn("player"), "fetched")
+        self.store.put.assert_called_once_with("player", "fetched")
+        self.store.reset_mock()
+        self.assertEqual(main._ensure_pgn("player", True), "fetched")
+        self.store.get.assert_called_once_with("player")
+        self.client.return_value.fetch_all_pgn.assert_called_with("player", existing_pgn="fetched")
+        self.store.put.assert_called_once_with("player", "fetched")
+
+    def test_refresh_uses_firestore_when_local_cache_is_missing(self):
+        self.store.get.return_value = "durable"
+        self.assertEqual(main._ensure_pgn("player", True), "fetched")
+        self.client.return_value.fetch_all_pgn.assert_called_once_with("player", existing_pgn="durable")
+        self.store.put.assert_called_once_with("player", "fetched")
+
+    def test_existing_firestore_cache_is_trimmed_and_saved(self):
+        self.limit_patch.stop()
+        self.store.get.return_value = "\n\n".join(
+            f'[Event "Game"]\n[Site "https://www.chess.com/game/live/{i}"]\n\n1. e4 e5 *'
+            for i in range(10001)
+        )
+        result = main._ensure_pgn("player")
+        self.assertEqual(result.count('[Event '), 10000)
+        self.assertNotIn('/live/0"]', result)
+        self.store.put.assert_called_once_with("player", result)
+        self.client.assert_not_called()
+
+    def test_remote_failure_does_not_overwrite_remote(self):
+        self.store.get.side_effect = RuntimeError("unavailable")
+        with self.assertLogs(main.__name__, level="ERROR"):
+            self.assertEqual(main._ensure_pgn("player"), "fetched")
+        self.store.put.assert_not_called()
+
+    def test_write_failure_keeps_local(self):
+        self.store.put.side_effect = RuntimeError("unavailable")
+        with self.assertLogs(main.__name__, level="ERROR"):
+            self.assertEqual(main._ensure_pgn("player"), "fetched")
+        self.assertEqual((Path(self.tmp.name) / "player.pgn").read_text(), "fetched")

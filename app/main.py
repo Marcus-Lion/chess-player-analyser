@@ -252,10 +252,17 @@ def _make_charts(df: pd.DataFrame) -> dict[str, str]:
     if not games.empty:
         games["performance_rating"] = [performance_rating(rating, score)
                                        for rating, score in zip(games["opponent_rating"], games["score"])]
-        fig = px.bar(games, x="game_index", y="performance_rating",
-                     title="Estimated performance rating by game (last 30 days)",
-                     labels={"game_index": "Game", "performance_rating": "Performance rating"},
-                     hover_data=["local_datetime", "opponent", "opponent_rating", "result"])
+        daily = games.groupby("local_date", as_index=False).agg(
+            performance_rating=("performance_rating", "mean"),
+            games=("performance_rating", "size"),
+        )
+        fig = px.bar(daily, x="local_date", y="performance_rating",
+                     title="Daily average estimated performance rating (last 30 days)",
+                     labels={"local_date": "Date", "performance_rating": "Average performance rating",
+                             "games": "Games"},
+                     hover_data={"games": True, "performance_rating": ":.1f"})
+        fig.update_xaxes(type="date", dtick=86400000, tickformat="%b %d", tickangle=-45)
+        fig.update_traces(width=0.8 * 86400000)
         charts["game_performance"] = _fig_html(fig)
 
     monthly = monthly_performance(df)

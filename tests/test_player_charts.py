@@ -42,29 +42,44 @@ class PlayerChartsTests(unittest.TestCase):
         self.assertNotIn('game_length', charts)
         self.assertIn('results_by_color', charts)
 
+    def recent_dates(self):
+        today = pd.Timestamp.now(tz="UTC").normalize()
+        dates = [today - pd.Timedelta(days=d) for d in (3, 3, 1)]
+        self.df['utc_datetime'] = [d.isoformat() for d in dates]
+        self.df['local_date'] = [d.date().isoformat() for d in dates]
+
     def test_game_performance_bars_and_missing_rating(self):
+        self.recent_dates()
         self.df.loc[1, 'opponent_rating'] = 0
         with patch('app.main._fig_html', side_effect=lambda fig: fig):
             chart = _make_charts(self.df)['game_performance']
-        self.assertEqual(list(chart.data[0].x), [1, 3])
+        self.assertEqual(list(chart.data[0].x), list(self.df['local_date'].unique()))
         self.assertEqual(list(chart.data[0].y), [1600, 800])
         self.assertEqual(chart.data[0].type, 'bar')
 
     def test_game_performance_omitted_without_ratings(self):
+        self.recent_dates()
         self.df['opponent_rating'] = 0
         with patch('app.main._fig_html', side_effect=lambda fig: fig):
             charts = _make_charts(self.df)
         self.assertNotIn('game_performance', charts)
 
-    def test_game_performance_uses_last_500_games_before_rating_filter(self):
+    def test_daily_average_excludes_old_games_without_a_game_cap(self):
+        self.recent_dates()
         df = pd.concat([self.df.iloc[[0]]] * 501, ignore_index=True)
         df['game_index'] = range(1, 502)
-        df.loc[1, 'opponent_rating'] = 0
+        df.loc[0, 'opponent_rating'] = 1701
+        old = df.iloc[[0]].copy()
+        old['utc_datetime'] = '2020-01-01T12:00:00+00:00'
+        old['local_date'] = '2020-01-01'
+        df = pd.concat([old, df], ignore_index=True)
+        df['game_index'] = range(1, 503)
         with patch('app.main._fig_html', side_effect=lambda fig: fig):
             charts = _make_charts(df)
-        self.assertEqual(list(charts['game_performance'].data[0].x), list(range(3, 502)))
+        self.assertEqual(list(charts['game_performance'].data[0].x), [self.df.loc[0, 'local_date']])
+        self.assertAlmostEqual(charts['game_performance'].data[0].y[0], 1601)
         self.assertEqual(sum(sum(trace.y) for trace in charts['results_by_color'].data), 100)
-        self.assertEqual(charts['results_by_color'].data[0].customdata[0][0], 501)
+        self.assertEqual(charts['results_by_color'].data[0].customdata[0][0], 502)
 
 
 if __name__ == '__main__':

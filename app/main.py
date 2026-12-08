@@ -1,6 +1,9 @@
 from __future__ import annotations
 
 import asyncio
+from collections import OrderedDict
+from hashlib import sha256
+from tempfile import NamedTemporaryFile
 import json
 import logging
 import os
@@ -511,10 +514,54 @@ def _self_play_termination_table(df: pd.DataFrame) -> pd.DataFrame:
     return grouped.sort_values(["games", "termination"], ascending=[False, True]).reset_index(drop=True)
 
 
+# Bound per-instance memory. Keep only digests for normalized archives.
+_archive_locks = [threading.RLock() for _ in range(32)]
+_cache_lock = threading.Lock()
+_normalized = OrderedDict()
+_reports = OrderedDict()
+_summaries = OrderedDict()
+
+
+def _digest(text):
+    return sha256(text.encode("utf-8")).digest()
+
+
+def _remember(cache, key, value, capacity=2):
+    with _cache_lock:
+        cache[key] = value
+        cache.move_to_end(key)
+        while len(cache) > capacity:
+            cache.popitem(last=False)
+
+
+def _cached_summaries(pgn_text, username):
+    key = (username.lower(), _digest(pgn_text))
+    with _cache_lock:
+        result = _summaries.get(key)
+    if result is None:
+        result = load_game_summaries(pgn_text, username=username)
+        _remember(_summaries, key, result)
+    return result
+
+
 def _ensure_pgn(username: str, force_refresh: bool = False) -> str:
+    path, _ = _cached_paths(username)
+    with _archive_locks[hash(path) % len(_archive_locks)]:
+        return _read_archive(username, force_refresh)
+
+
+def _read_archive(username: str, force_refresh: bool = False) -> str:
     """Return the cached PGN for ``username``, fetching it if needed."""
     pgn_path, _ = _cached_paths(username)
+    local = pgn_path.read_text(encoding="utf-8") if pgn_path.exists() else None
+    if local is not None and not force_refresh:
+        digest = _digest(local)
+        with _cache_lock:
+            if _normalized.get(pgn_path) == digest:
+                return local
+
     store = None
+    cache_available = True
     remote_checked = False
     remote = None
     try:
@@ -523,9 +570,9 @@ def _ensure_pgn(username: str, force_refresh: bool = False) -> str:
             remote = store.get(username)
             remote_checked = True
     except Exception:
+        cache_available = False
         logging.getLogger(__name__).exception("Unable to read Firestore PGN cache")
 
-    local = pgn_path.read_text(encoding="utf-8") if pgn_path.exists() else None
     existing = local if local is not None else remote
     if force_refresh or existing is None:
         pgn_text = ChessComClient().fetch_all_pgn(username, existing_pgn=existing or "")
@@ -533,12 +580,17 @@ def _ensure_pgn(username: str, force_refresh: bool = False) -> str:
         pgn_text = limit_pgn(existing)
 
     if local != pgn_text:
-        pgn_path.write_text(pgn_text, encoding="utf-8")
+        with NamedTemporaryFile(mode="w", encoding="utf-8", dir=pgn_path.parent, delete=False) as tmp:
+            tmp.write(pgn_text)
+        Path(tmp.name).replace(pgn_path)
     if store and remote_checked and (remote is None or (pgn_text != existing or force_refresh)):
         try:
             store.put(username, pgn_text)
         except Exception:
             logging.getLogger(__name__).exception("Unable to write Firestore PGN cache")
+            return pgn_text
+    if cache_available:
+        _remember(_normalized, pgn_path, _digest(pgn_text), 128)
     return pgn_text
 
 
@@ -1306,7 +1358,7 @@ def self_play_player(request: Request, player_id: str):
 def list_games(request: Request, username: str, force_refresh: str | None = None):
     username = username.strip()
     pgn_text = _ensure_pgn(username, bool(force_refresh))
-    games = load_game_summaries(pgn_text, username=username)
+    games = _cached_summaries(pgn_text, username)
     return templates.TemplateResponse("games.html", {
         "request": request,
         "username": username,
@@ -1319,7 +1371,7 @@ def view_game(request: Request, username: str, index: int):
     username = username.strip()
     pgn_text = _ensure_pgn(username)
     detail = load_game_detail(pgn_text, index, username=username)
-    summaries = load_game_summaries(pgn_text, username=username)
+    summaries = _cached_summaries(pgn_text, username)
     total = len(summaries)
     positions_data = [asdict(pos) for pos in detail.positions] if detail else []
     return templates.TemplateResponse("game.html", {
@@ -1394,6 +1446,12 @@ def analyse(
     _, csv_path = _cached_paths(username)
     pgn_text = _ensure_pgn(username, bool(force_refresh))
 
+    key = (csv_path, username, timezone, breakpoint_iso, _digest(pgn_text))
+    with _cache_lock:
+        report = _reports.get(key)
+    if report is not None and not force_refresh:
+        return templates.TemplateResponse("user.html", {"request": request, **report})
+
     df = parse_pgn_to_dataframe(pgn_text, username=username, tz_name=timezone)
     df.to_csv(csv_path, index=False)
 
@@ -1404,12 +1462,13 @@ def analyse(
     prepost = prepost_breakpoint(df, breakpoint_iso, label="breakpoint")
     prepost_rows = prepost.to_dict(orient="records") if not prepost.empty else []
 
-    return templates.TemplateResponse("user.html", {
-        "request": request,
+    report = {
         "username": username,
         "timezone": timezone,
         "breakpoint_iso": breakpoint_iso,
         "summary": summary,
         "charts": charts,
         "prepost_rows": prepost_rows,
-    })
+    }
+    _remember(_reports, key, report)
+    return templates.TemplateResponse("user.html", {"request": request, **report})

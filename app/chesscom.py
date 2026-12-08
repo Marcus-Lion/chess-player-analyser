@@ -20,7 +20,8 @@ def _games(pgn_text: str):
             break
         if game.errors:
             raise ValueError(f"Invalid PGN: {game.errors[0]}")
-        identity = ("pgn", str(game))
+        serialized = str(game)
+        identity = ("pgn", serialized)
         for header in ("Link", "Site"):
             url = game.headers.get(header, "").strip().rstrip("/")
             parsed = urlparse(url)
@@ -29,7 +30,7 @@ def _games(pgn_text: str):
                 break
         date = game.headers.get("UTCDate", game.headers.get("Date", ""))
         timestamp = game.headers.get("UTCTime", game.headers.get("Time", ""))
-        games.append((identity, date, timestamp, str(game)))
+        games.append((identity, date, timestamp, serialized))
     if pgn_text.strip() and not games:
         raise ValueError("Invalid PGN: no games found")
     return games

@@ -93,6 +93,31 @@ class CacheFlowTests(unittest.TestCase):
         self.addCleanup(self.client_patch.stop)
         self.client.return_value.fetch_all_pgn.return_value = "fetched"
 
+    def test_warm_archive_skips_remote_and_rechecks_modified_files(self):
+        self.store.get.return_value = "durable"
+        self.assertEqual(main._ensure_pgn("Player"), "durable")
+        self.store.reset_mock()
+        with patch.object(main, "limit_pgn", side_effect=AssertionError("reparsed")):
+            self.assertEqual(main._ensure_pgn("player"), "durable")
+        self.store.get.assert_not_called()
+        (Path(self.tmp.name) / "player.pgn").write_text("changed")
+        self.assertEqual(main._ensure_pgn("player"), "changed")
+        self.store.get.assert_called_once_with("player")
+
+    def test_report_cache_separates_settings_and_bypasses_on_refresh(self):
+        with (
+            patch.object(main, "parse_pgn_to_dataframe") as parse,
+            patch.object(main, "summarize"),
+            patch.object(main, "_make_charts") as charts,
+            patch.object(main, "_maybe_save_to_neo4j"),
+            patch.object(main, "prepost_breakpoint"),
+            patch.object(main.templates, "TemplateResponse"),
+        ):
+            for zone, refresh in [("UTC", None), ("UTC", None), ("America/New_York", None), ("UTC", "1")]:
+                main.analyse(Mock(), "player", zone, None, refresh)
+            self.assertEqual(parse.call_count, 3)
+            self.assertEqual(charts.call_count, 3)
+
     def test_restore_after_local_loss(self):
         self.store.get.return_value = "durable"
         self.assertEqual(main._ensure_pgn("Player"), "durable")

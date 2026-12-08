@@ -1,4 +1,7 @@
 import time
+from collections import OrderedDict
+from hashlib import sha256
+from threading import Lock
 from dataclasses import dataclass
 from io import StringIO
 from typing import List
@@ -9,6 +12,15 @@ import requests
 
 
 MAX_GAMES = 10_000
+
+# Only skip months proven complete for this exact archive. A partial, edited
+# or restored archive without a matching record must still be backfilled.
+_coverage = OrderedDict()
+_coverage_lock = Lock()
+
+
+def _archive_key(username, text):
+    return username.casefold(), sha256(text.encode("utf-8")).digest()
 
 
 def _games(pgn_text: str):
@@ -74,24 +86,44 @@ class ChessComClient:
 
     def fetch_all_pgn(self, username: str, sleep_seconds: float = 0.15, existing_pgn: str = "") -> str:
         """Fetch recent archives until the cache overlaps, then merge and cap it."""
+        with _coverage_lock:
+            covered = _coverage.get(_archive_key(username, existing_pgn), frozenset())
         existing = _games(existing_pgn)
         existing_ids = {game[0] for game in existing}
         archive = self.get_archives(username)
         recent = []
         recent_ids = set()
 
+        downloaded = set()
         for archive_url in reversed(archive.archives):
+            if archive_url in covered and archive_url != archive.archives[-1]:
+                continue
+            if downloaded:
+                time.sleep(sleep_seconds)
             pgn_url = archive_url + "/pgn"
             response = self.session.get(pgn_url, timeout=60)
             response.raise_for_status()
             games = _games(response.text)
-            recent.insert(0, games)
+            if not games:
+                raise ValueError("Chess.com returned an empty monthly archive")
+            downloaded.add(archive_url)
+            recent.append(games)
             recent_ids.update(game[0] for game in games)
-            time.sleep(sleep_seconds)
             if len(existing_ids | recent_ids) >= MAX_GAMES and (
                 not existing_ids or existing_ids.intersection(recent_ids) or len(recent_ids) >= MAX_GAMES
             ):
                 break
 
-        merged = _merge(existing + [game for chunk in recent for game in chunk])
-        return "\n\n".join(game[3] for game in merged)
+        merged = _merge(existing + [game for chunk in reversed(recent) for game in chunk])
+        result = "\n\n".join(game[3] for game in merged)
+        # Never mark the newest month as complete. Revisit it on rollover,
+        # including games played since the last refresh of that month.
+        if result and archive.archives:
+            key = _archive_key(username, result)
+            complete = (covered | downloaded).intersection(archive.archives[:-1])
+            with _coverage_lock:
+                _coverage[key] = frozenset(complete)
+                _coverage.move_to_end(key)
+                while len(_coverage) > 128:
+                    _coverage.popitem(last=False)
+        return result

@@ -25,6 +25,22 @@ class IncrementalTests(unittest.TestCase):
             return response
         self.client.session.get.side_effect = get
 
+    def test_repeat_refresh_skips_completed_months_and_handles_rollover(self):
+        self.responses({'jan': game(51), 'feb': game(52, 2)})
+        saved = self.client.fetch_all_pgn('repeat', 0)
+        self.client.session.get.reset_mock()
+        self.responses({'jan': game(51), 'feb': game(52, 2) + '\n\n' + game(53, 2)})
+        saved = self.client.fetch_all_pgn('repeat', 0, saved)
+        self.assertEqual(self.client.session.get.call_count, 2)
+        self.assertIn('/live/53"', saved)
+        self.client.session.get.reset_mock()
+        self.responses({'jan': game(51), 'feb': game(54, 2), 'mar': game(55, 3)})
+        updated = self.client.fetch_all_pgn('repeat', 0, saved)
+        self.assertEqual(self.client.session.get.call_count, 3)
+        self.assertIn('/live/54"', updated)
+        self.assertIn('/live/55"', updated)
+        self.assertIn('/live/51"', updated)
+
     def test_small_cache_backfills_and_deduplicates(self):
         archives = {'old': game(1), 'middle': game(2, 2),
                     'new': game(3, 3) + '\n\n' + game(4, 3)}

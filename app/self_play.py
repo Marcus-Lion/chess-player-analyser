@@ -151,6 +151,7 @@ from app.games import (
     play_self_game_native,
 )
 from app.lichess import LichessClient
+from app import firestore_self_play
 from app.run_groups import build_run_grouping
 from app.players import PlayerProfile, get_player_roster, pick_two_players
 from app.neo4j_store import Neo4jStore
@@ -1747,6 +1748,13 @@ def save_self_play_results(games: list[SelfPlayGame], *, refresh_player_elos: bo
             }
         )
 
+    if _env_bool("FIRESTORE_ENABLED", False):
+        try:
+            firestore_self_play.save_self_play_games(payloads)
+            return
+        except Exception:
+            traceback.print_exc()
+
     if _neo4j_enabled():
         try:
             with Neo4jStore() as store:
@@ -1757,9 +1765,7 @@ def save_self_play_results(games: list[SelfPlayGame], *, refresh_player_elos: bo
         except Exception:
             traceback.print_exc()
 
-    # Cloud Run can operate without Neo4j, but its local filesystem is
-    # ephemeral and instance-local. Use this only as a no-configuration
-    # fallback; configure Neo4j for durable, shared self-play history.
+    # Local storage is an ephemeral, instance-local fallback on Cloud Run.
     existing = _load_local_self_play_results()
     by_key = {
         (str(row.get("run_id")), int(row.get("index", -1))): row
@@ -1869,6 +1875,11 @@ def _save_local_self_play_results(rows: list[dict]) -> None:
 
 
 def load_self_play_results(limit: int | None = 50) -> list[dict]:
+    if _env_bool("FIRESTORE_ENABLED", False):
+        try:
+            return [_normalize_result(row) for row in firestore_self_play.load_self_play_games(limit)]
+        except Exception:
+            traceback.print_exc()
     if _neo4j_enabled():
         try:
             with Neo4jStore() as store:
@@ -1883,6 +1894,12 @@ def load_self_play_results(limit: int | None = 50) -> list[dict]:
 
 
 def load_self_play_result(run_id: str, index: int) -> dict | None:
+    if _env_bool("FIRESTORE_ENABLED", False):
+        try:
+            row = firestore_self_play.load_self_play_game(run_id, index)
+            return _normalize_result(row) if row is not None else None
+        except Exception:
+            traceback.print_exc()
     if _neo4j_enabled():
         try:
             with Neo4jStore() as store:

@@ -61,9 +61,29 @@ count instead of what the container was actually allocated, over-spawning
 worker processes; it now uses `os.process_cpu_count()`, which respects the
 container's cgroup CPU quota.
 
+### Firestore game storage
+
+The Cloud Run service can store Chess.com PGN caches and self-play results in
+Firestore Native mode. Enable the Firestore API, create a database, and grant
+the Cloud Run service account `roles/datastore.user`. Set
+`CHESSCOM_FIRESTORE_ENABLED=true` and `FIRESTORE_ENABLED=true` on the service.
+The client uses application-default credentials and the Google Cloud project;
+`GOOGLE_CLOUD_PROJECT`, `CHESSCOM_FIRESTORE_DATABASE`, and `FIRESTORE_DATABASE`
+can be set explicitly if needed. Local development requires application-default
+credentials when these flags are enabled.
+
+Existing local Chess.com caches are uploaded on access if no remote cache exists.
+Existing self-play JSON and Neo4j data are not automatically migrated. If
+Firestore is unavailable, the application logs errors and falls back to local
+storage (or Neo4j for self-play); those fallback writes are not automatically
+synced and local files on Cloud Run are ephemeral. PGN refreshes retain old
+chunk generations in Firestore, which consume storage. Firestore operations and
+storage may incur charges beyond the free tier.
+
 ### Private Neo4j on GCP
 
-Self-play (and optional `/analyse` export) needs Neo4j. In production it runs
+Neo4j is an optional backend for self-play and `/analyse` export. It was set up
+in production to run
 on a Compute Engine VM with **no external IP**, reachable only from Cloud Run
 over a private VPC connection -- never exposed to the public internet:
 

@@ -58,6 +58,7 @@ class GameSummary:
     eco_name: str
     user_color: str
     user_result: str
+    time: str = ""
 
 
 @dataclass
@@ -161,6 +162,11 @@ def load_game_summaries(pgn_text: str, username: str | None = None) -> list[Game
         white = headers.get("White", "")
         black = headers.get("Black", "")
         result = headers.get("Result", "*")
+        raw_time = headers.get("UTCTime", headers.get("Time", ""))
+        try:
+            game_time = datetime.strptime(raw_time, "%H:%M:%S").strftime("%H:%M")
+        except ValueError:
+            game_time = ""
 
         if username_l and black.lower() == username_l:
             user_color = "Black"
@@ -181,6 +187,7 @@ def load_game_summaries(pgn_text: str, username: str | None = None) -> list[Game
                 eco_name=eco_name(headers.get("ECO", "")),
                 user_color=user_color,
                 user_result=_outcome_for(user_color, result) if user_color else "",
+                time=game_time,
             )
         )
 
@@ -1146,15 +1153,15 @@ def _legal_move_arrows(board: chess.Board) -> list[chess.svg.Arrow]:
     return arrows
 
 
-def render_board_svgs(board: chess.Board, lastmove: chess.Move | None = None) -> tuple[str, str]:
+def render_board_svgs(board: chess.Board, lastmove: chess.Move | None = None, orientation: chess.Color = chess.WHITE) -> tuple[str, str]:
     """Render a board's plain SVG and its legal-move-arrows SVG.
 
     Shared by the game viewer and the play page so every board in the app
     uses the same visual style (piece-colored, thin-bordered arrows).
     """
-    svg = chess.svg.board(board, size=420, lastmove=lastmove)
+    svg = chess.svg.board(board, size=420, lastmove=lastmove, orientation=orientation)
     svg_moves = _style_arrows(
-        chess.svg.board(board, size=420, lastmove=lastmove, arrows=_legal_move_arrows(board))
+        chess.svg.board(board, size=420, lastmove=lastmove, arrows=_legal_move_arrows(board), orientation=orientation)
     )
     return svg, svg_moves
 
@@ -1225,7 +1232,7 @@ def _legal_moves_and_tree(board: chess.Board, lastmove: chess.Move | None = None
             total_score, score_breakdown, move_scores, phase, weight_percentages)
 
 
-def _compact_view_data(board: chess.Board, lastmove: chess.Move | None = None) -> tuple:
+def _compact_view_data(board: chess.Board, lastmove: chess.Move | None = None, orientation: chess.Color = chess.WHITE) -> tuple:
     """Render a position for the game viewer without the expensive reply tree.
 
     The self-play game page only needs the board SVGs, position metrics, and
@@ -1233,7 +1240,7 @@ def _compact_view_data(board: chess.Board, lastmove: chess.Move | None = None) -
     nowhere in the current template, so generating them for every ply just
     adds latency.
     """
-    svg, svg_moves = render_board_svgs(board, lastmove=lastmove)
+    svg, svg_moves = render_board_svgs(board, lastmove=lastmove, orientation=orientation)
     (
         f1, f2, f3, f4, material, center, flank,
         forward_score, material_score, strategic_control_score,
@@ -1247,7 +1254,7 @@ def _compact_view_data(board: chess.Board, lastmove: chess.Move | None = None) -
     )
 
 
-def load_game_detail(pgn_text: str, index: int) -> GameDetail | None:
+def load_game_detail(pgn_text: str, index: int, username: str | None = None) -> GameDetail | None:
     """Parse a single game and render every board position as SVG."""
     game = _read_game_at(pgn_text, index)
     if game is None:
@@ -1255,8 +1262,9 @@ def load_game_detail(pgn_text: str, index: int) -> GameDetail | None:
 
     headers = game.headers
     board = game.board()
+    orientation = chess.BLACK if username and username.strip().casefold() == headers.get("Black", "").strip().casefold() else chess.WHITE
 
-    start_moves_svg, start_f1, start_f2, start_f3, start_f4, start_material, start_center, start_flank, start_forward_score, start_material_score, start_center_score, start_score, start_total_score, start_score_breakdown, start_phase, start_weight_percentages, _ = _compact_view_data(board)
+    start_moves_svg, start_f1, start_f2, start_f3, start_f4, start_material, start_center, start_flank, start_forward_score, start_material_score, start_center_score, start_score, start_total_score, start_score_breakdown, start_phase, start_weight_percentages, start_svg = _compact_view_data(board, orientation=orientation)
     positions: list[GamePosition] = [
         GamePosition(
             ply=0,
@@ -1264,7 +1272,7 @@ def load_game_detail(pgn_text: str, index: int) -> GameDetail | None:
             san="",
             side="",
             fen=board.fen(),
-            svg=chess.svg.board(board, size=420),
+            svg=start_svg,
             svg_moves=start_moves_svg,
             legal_moves=[],
             move_tree={},
@@ -1297,7 +1305,7 @@ def load_game_detail(pgn_text: str, index: int) -> GameDetail | None:
         san = board.san(move)
         blunder_score = _blunder_score(board, move)
         board.push(move)
-        moves_svg, f1, f2, f3, f4, material, center, flank, forward_score, material_score, center_score, score, total_score, score_breakdown, phase, weight_percentages, svg = _compact_view_data(board, lastmove=move)
+        moves_svg, f1, f2, f3, f4, material, center, flank, forward_score, material_score, center_score, score, total_score, score_breakdown, phase, weight_percentages, svg = _compact_view_data(board, lastmove=move, orientation=orientation)
         positions.append(
             GamePosition(
                 ply=ply,

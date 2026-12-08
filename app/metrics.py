@@ -82,21 +82,23 @@ def day_performance(df: pd.DataFrame) -> pd.DataFrame:
     return out
 
 
-def time_day_matrix(df: pd.DataFrame) -> pd.DataFrame:
-    def bucket(hour: int) -> str | None:
-        if 18 <= hour < 20:
-            return "6–8 PM"
-        if 20 <= hour < 22:
-            return "8–10 PM"
-        if 22 <= hour < 24:
-            return "10 PM–Midnight"
-        if 0 <= hour < 2:
-            return "After Midnight"
-        return None
+TIME_DAY_BUCKETS = {
+    18: "6–7 PM", 19: "7–8 PM", 20: "8–9 PM", 21: "9–10 PM",
+    22: "10–11 PM", 23: "11 PM–Midnight", 0: "Midnight–1 AM", 1: "1–2 AM",
+}
 
-    tmp = df.copy()
-    tmp["time_bucket"] = tmp["local_hour"].apply(bucket)
+
+def time_day_matrix(df: pd.DataFrame, now: pd.Timestamp | None = None) -> pd.DataFrame:
+    now = pd.Timestamp.now(tz="UTC") if now is None else pd.to_datetime(now, utc=True)
+    timestamps = pd.to_datetime(df["utc_datetime"], utc=True, errors="coerce")
+    tmp = df.loc[timestamps.between(now - pd.Timedelta(days=30), now)].copy()
+    if tmp.empty:
+        return pd.DataFrame()
+
+    tmp["time_bucket"] = tmp["local_hour"].map(TIME_DAY_BUCKETS)
     tmp = tmp.dropna(subset=["time_bucket"])
+    if tmp.empty:
+        return pd.DataFrame()
 
     def day_group(day: str) -> str:
         if day in ["Monday", "Tuesday", "Wednesday", "Thursday"]:

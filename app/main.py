@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import os
 import random
 from dataclasses import asdict
@@ -21,7 +22,8 @@ from fastapi.templating import Jinja2Templates
 
 load_dotenv()
 
-from app.chesscom import ChessComClient
+from app.chesscom import ChessComClient, limit_pgn
+from app.firestore_pgn import get_store
 from app.games import (
     _result_summary,
     _evaluate_position,
@@ -73,11 +75,13 @@ from app.rl.presets import PRESETS as RL_PRESETS
 from app.rl.service import RL_HUB
 from app.metrics import (
     summarize,
+    performance_rating,
     monthly_performance,
     rolling_performance,
     hourly_performance,
     day_performance,
     time_day_matrix,
+    TIME_DAY_BUCKETS,
     prepost_breakpoint,
 )
 
@@ -238,6 +242,17 @@ def _rl_config_from_form(
 def _make_charts(df: pd.DataFrame) -> dict[str, str]:
     charts = {}
 
+    recent_games = df.tail(500)
+    games = recent_games.loc[recent_games["score"].isin([0, 0.5, 1]) & (recent_games["opponent_rating"] > 0)].copy()
+    if not games.empty:
+        games["performance_rating"] = [performance_rating(rating, score)
+                                       for rating, score in zip(games["opponent_rating"], games["score"])]
+        fig = px.bar(games, x="game_index", y="performance_rating",
+                     title="Estimated performance rating by game (last 500 games)",
+                     labels={"game_index": "Game", "performance_rating": "Performance rating"},
+                     hover_data=["local_datetime", "opponent", "opponent_rating", "result"])
+        charts["game_performance"] = _fig_html(fig)
+
     monthly = monthly_performance(df)
     if not monthly.empty:
         fig = px.line(monthly, x="month", y=["performance_rating", "avg_opponent", "avg_user_rating"],
@@ -266,15 +281,40 @@ def _make_charts(df: pd.DataFrame) -> dict[str, str]:
     matrix = time_day_matrix(df)
     if not matrix.empty:
         pivot = matrix.pivot(index="time_bucket", columns="day_group", values="performance_rating")
-        pivot = pivot.reindex(["6–8 PM", "8–10 PM", "10 PM–Midnight", "After Midnight"])
+        pivot = pivot.reindex(list(TIME_DAY_BUCKETS.values()))
         pivot_games = matrix.pivot(index="time_bucket", columns="day_group", values="games")
         pivot_games = pivot_games.reindex(pivot.index)
-        fig = px.imshow(pivot, text_auto=".0f", aspect="auto", title="Time × day performance heatmap")
+        fig = px.imshow(pivot, text_auto=".0f", aspect="auto", title="Time × day performance heatmap (last 30 days)")
         fig.update_traces(
             customdata=pivot_games.values,
             hovertemplate="Time: %{y}<br>Day: %{x}<br>Rating: %{z:.0f}<br>Games: %{customdata}<extra></extra>"
         )
         charts["time_day"] = _fig_html(fig)
+
+    results = df.loc[df["score"].isin([0, 0.5, 1])].copy()
+    if not results.empty:
+        results["outcome"] = results["score"].map({1.0: "Win", 0.5: "Draw", 0.0: "Loss"})
+        colors = results.groupby(["color", "outcome"]).size().reset_index(name="games")
+        colors["percentage"] = 100 * colors["games"] / colors.groupby("color")["games"].transform("sum")
+        fig = px.bar(colors, x="color", y="percentage", color="outcome", barmode="stack",
+                     text_auto=".1f", hover_data=["games"], labels={"percentage": "Percentage (%)"},
+                     title="Results by color", category_orders={"color": ["White", "Black"],
+                                                                 "outcome": ["Win", "Draw", "Loss"]})
+        fig.update_traces(texttemplate="%{y:.1f}%")
+        charts["results_by_color"] = _fig_html(fig)
+
+        monthly_results = results.groupby(["month", "outcome"]).size().reset_index(name="games")
+        monthly_results["percentage"] = 100 * monthly_results["games"] / monthly_results.groupby("month")["games"].transform("sum")
+        fig = px.bar(monthly_results, x="month", y="percentage", color="outcome", barmode="stack",
+                     text_auto=".1f", hover_data=["games"], labels={"percentage": "Percentage (%)"},
+                     title="Monthly game results", category_orders={"outcome": ["Win", "Draw", "Loss"]})
+        fig.update_traces(texttemplate="%{y:.1f}%")
+        charts["monthly_results"] = _fig_html(fig)
+
+    if "moves" in df.columns and not df["moves"].dropna().empty:
+        fig = px.histogram(df, x="moves", nbins=40, title="Game length distribution",
+                           labels={"moves": "Half-moves (plies)"})
+        charts["game_length"] = _fig_html(fig)
 
     return charts
 
@@ -474,12 +514,32 @@ def _self_play_termination_table(df: pd.DataFrame) -> pd.DataFrame:
 def _ensure_pgn(username: str, force_refresh: bool = False) -> str:
     """Return the cached PGN for ``username``, fetching it if needed."""
     pgn_path, _ = _cached_paths(username)
-    if force_refresh or not pgn_path.exists():
-        client = ChessComClient()
-        pgn_text = client.fetch_all_pgn(username)
+    store = None
+    remote_checked = False
+    remote = None
+    try:
+        store = get_store()
+        if store:
+            remote = store.get(username)
+            remote_checked = True
+    except Exception:
+        logging.getLogger(__name__).exception("Unable to read Firestore PGN cache")
+
+    local = pgn_path.read_text(encoding="utf-8") if pgn_path.exists() else None
+    existing = local if local is not None else remote
+    if force_refresh or existing is None:
+        pgn_text = ChessComClient().fetch_all_pgn(username, existing_pgn=existing or "")
+    else:
+        pgn_text = limit_pgn(existing)
+
+    if local != pgn_text:
         pgn_path.write_text(pgn_text, encoding="utf-8")
-        return pgn_text
-    return pgn_path.read_text(encoding="utf-8")
+    if store and remote_checked and (remote is None or (pgn_text != existing or force_refresh)):
+        try:
+            store.put(username, pgn_text)
+        except Exception:
+            logging.getLogger(__name__).exception("Unable to write Firestore PGN cache")
+    return pgn_text
 
 
 def _normalize_human_color(value: str | None) -> str:
@@ -1258,7 +1318,7 @@ def list_games(request: Request, username: str, force_refresh: str | None = None
 def view_game(request: Request, username: str, index: int):
     username = username.strip()
     pgn_text = _ensure_pgn(username)
-    detail = load_game_detail(pgn_text, index)
+    detail = load_game_detail(pgn_text, index, username=username)
     summaries = load_game_summaries(pgn_text, username=username)
     total = len(summaries)
     positions_data = [asdict(pos) for pos in detail.positions] if detail else []
@@ -1331,20 +1391,11 @@ def analyse(
     force_refresh: str | None = Form(None),
 ):
     username = username.strip()
-    pgn_path, csv_path = _cached_paths(username)
+    _, csv_path = _cached_paths(username)
+    pgn_text = _ensure_pgn(username, bool(force_refresh))
 
-    if force_refresh or not pgn_path.exists():
-        client = ChessComClient()
-        pgn_text = client.fetch_all_pgn(username)
-        pgn_path.write_text(pgn_text, encoding="utf-8")
-    else:
-        pgn_text = pgn_path.read_text(encoding="utf-8")
-
-    if force_refresh or not csv_path.exists():
-        df = parse_pgn_to_dataframe(pgn_text, username=username, tz_name=timezone)
-        df.to_csv(csv_path, index=False)
-    else:
-        df = pd.read_csv(csv_path)
+    df = parse_pgn_to_dataframe(pgn_text, username=username, tz_name=timezone)
+    df.to_csv(csv_path, index=False)
 
     _maybe_save_to_neo4j(username, df)
 

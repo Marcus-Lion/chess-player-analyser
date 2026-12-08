@@ -113,6 +113,7 @@ class CacheFlowTests(unittest.TestCase):
             patch.object(main, "prepost_breakpoint"),
             patch.object(main.templates, "TemplateResponse"),
         ):
+            parse.return_value = main.pd.DataFrame({"utc_datetime": [main.pd.Timestamp.now(tz="UTC")]})
             for zone, refresh in [("UTC", None), ("UTC", None), ("America/New_York", None), ("UTC", "1")]:
                 main.analyse(Mock(), "player", zone, None, refresh)
             self.assertEqual(parse.call_count, 3)

@@ -93,6 +93,8 @@ CACHE_DIR = BASE_DIR / "cache"
 CACHE_DIR.mkdir(parents=True, exist_ok=True)
 
 app = FastAPI(title="Marcus Lion Chess Player Analyser")
+from app.api import router as chess_api_router
+app.include_router(chess_api_router)
 app.mount("/static", StaticFiles(directory=str(BASE_DIR / "app" / "static")), name="static")
 templates = Jinja2Templates(directory=str(BASE_DIR / "app" / "templates"))
 

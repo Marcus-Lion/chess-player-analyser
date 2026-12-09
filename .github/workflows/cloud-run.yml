@@ -17,7 +17,11 @@ jobs:
       - name: Build production image (including Rust engine)
         run: docker build -t chess-analyser:ci .
       - name: Run Python tests
-        run: docker run --rm -v "$PWD/tests:/app/tests:ro" chess-analyser:ci python -m unittest discover -s tests -v
+        run: |
+          docker run --rm -v "$PWD/tests:/app/tests:ro" chess-analyser:ci sh -ec '
+            uv pip install --python /app/.venv/bin/python httpx==0.28.1
+            python -m unittest discover -s tests -v
+          '
       - name: Verify game and move numbers in native logs
         run: |
           docker run --rm chess-analyser:ci python -c 'import chess_engine; chess_engine.play_self_game_native("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", 2, 1, 42, 1., 1., 1., 0., 1., 1., 1., 0., 1., depth=1, session_id="ci-session", game_index=2)' > moves.log

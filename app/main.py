@@ -1455,7 +1455,13 @@ def analyse(
 ):
     username = username.strip()
     _, csv_path = _cached_paths(username)
-    pgn_text = _ensure_pgn(username, bool(force_refresh))
+    if not username:
+        raise HTTPException(status_code=400, detail="Enter a Chess.com username.")
+    try:
+        pgn_text = _ensure_pgn(username, bool(force_refresh))
+    except Exception as exc:
+        logging.getLogger(__name__).exception("Chess archive retrieval failed")
+        raise HTTPException(status_code=502, detail="Unable to retrieve the Chess.com archive. Check the username and retry.") from exc
 
     key = (csv_path, username, timezone, breakpoint_iso, _digest(pgn_text))
     with _cache_lock:
@@ -1465,7 +1471,13 @@ def analyse(
         report = cached[1]
         return templates.TemplateResponse("user.html", {"request": request, **report})
 
-    df = parse_pgn_to_dataframe(pgn_text, username=username, tz_name=timezone)
+    try:
+        df = parse_pgn_to_dataframe(pgn_text, username=username, tz_name=timezone)
+    except Exception as exc:
+        logging.getLogger(__name__).exception("Chess archive parsing failed")
+        raise HTTPException(status_code=422, detail="Unable to parse the archive or timezone.") from exc
+    if df.empty:
+        raise HTTPException(status_code=404, detail="No completed games found in this archive. Try refreshing from Chess.com.")
     df.to_csv(csv_path, index=False)
 
     _maybe_save_to_neo4j(username, df)

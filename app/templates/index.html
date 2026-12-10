@@ -104,7 +104,18 @@
                 <input id="force_refresh" type="checkbox" name="force_refresh" value="1" />
                 <span>Refresh archive from Chess.com (otherwise use cached games)</span>
               </label>
-              <button class="button button-navy" type="submit">Analyse archive <span aria-hidden="true">→</span></button>
+              <button class="button button-navy" type="submit" id="analyse-archive">Analyse archive <span aria-hidden="true">⌛</span></button>
+              <span id="archive-status" role="status" aria-live="polite"></span>
+              <script>
+                document.currentScript.closest("form").addEventListener("submit", function () {
+                  document.getElementById("analyse-archive").disabled = true;
+                  document.getElementById("archive-status").textContent = "Analysing archive…";
+                });
+                window.addEventListener("pageshow", function () {
+                  document.getElementById("analyse-archive").disabled = false;
+                  document.getElementById("archive-status").textContent = "";
+                });
+              </script>
             </div>
           </form>
           <aside class="analysis-aside" aria-label="Analysis overview">

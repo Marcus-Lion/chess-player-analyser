@@ -586,7 +586,7 @@ def _read_archive(username: str, force_refresh: bool = False) -> str:
 
     existing = local if local is not None else remote
     if force_refresh or existing is None:
-        pgn_text = ChessComClient().fetch_all_pgn(username, existing_pgn=existing or "")
+        pgn_text = ChessComClient().fetch_all_pgn(username, existing_pgn="" if force_refresh else (existing or ""))
     else:
         pgn_text = limit_pgn(existing)
 

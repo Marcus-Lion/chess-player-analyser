@@ -1,4 +1,5 @@
 import time
+import re
 from collections import OrderedDict
 from hashlib import sha256
 from threading import Lock
@@ -38,8 +39,12 @@ def _games(pgn_text: str):
             url = game.headers.get(header, "").strip().rstrip("/")
             parsed = urlparse(url)
             if parsed.scheme in ("http", "https") and parsed.netloc and parsed.path.strip("/"):
+                if parsed.hostname in ("chess.com", "www.chess.com", "play.chess.com"):
+                    match = re.fullmatch(r"/(?:game/)?(live|daily)/([0-9]+)", parsed.path.rstrip("/"), re.IGNORECASE)
+                    if match:
+                        identity = ("chesscom", match.group(1).lower(), match.group(2))
+                        break
                 identity = ("url", url.lower())
-                break
         date = game.headers.get("UTCDate", game.headers.get("Date", ""))
         timestamp = game.headers.get("UTCTime", game.headers.get("Time", ""))
         games.append((identity, date, timestamp, serialized))

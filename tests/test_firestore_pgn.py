@@ -138,15 +138,18 @@ class CacheFlowTests(unittest.TestCase):
         self.assertEqual(main._ensure_pgn("player"), "fetched")
         self.store.put.assert_called_once_with("player", "fetched")
         self.store.reset_mock()
-        self.assertEqual(main._ensure_pgn("player", True), "fetched")
+        self.client.return_value.fetch_all_pgn.reset_mock()
+        self.client.return_value.fetch_all_pgn.return_value = "rebuilt"
+        self.assertEqual(main._ensure_pgn("player", True), "rebuilt")
         self.store.get.assert_called_once_with("player")
-        self.client.return_value.fetch_all_pgn.assert_called_with("player", existing_pgn="fetched")
-        self.store.put.assert_called_once_with("player", "fetched")
+        self.client.return_value.fetch_all_pgn.assert_called_once_with("player", existing_pgn="")
+        self.store.put.assert_called_once_with("player", "rebuilt")
+        self.assertEqual(main._ensure_pgn("player"), "rebuilt")
 
-    def test_refresh_uses_firestore_when_local_cache_is_missing(self):
+    def test_force_refresh_rebuilds_without_seeding_from_firestore(self):
         self.store.get.return_value = "durable"
         self.assertEqual(main._ensure_pgn("player", True), "fetched")
-        self.client.return_value.fetch_all_pgn.assert_called_once_with("player", existing_pgn="durable")
+        self.client.return_value.fetch_all_pgn.assert_called_once_with("player", existing_pgn="")
         self.store.put.assert_called_once_with("player", "fetched")
 
     def test_existing_firestore_cache_is_trimmed_and_saved(self):

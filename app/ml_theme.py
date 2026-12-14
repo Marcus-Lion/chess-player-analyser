@@ -35,8 +35,13 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui
 .swagger-ui .opblock-summary-method{color:#081321!important;text-shadow:none!important}
 .swagger-ui .opblock.opblock-post .opblock-summary-method{background:#58d6af}
 .swagger-ui .opblock.opblock-get .opblock-summary-method{background:#84b8ff}
-.swagger-ui svg:not(.copy-to-clipboard svg){fill:var(--muted)}
-.swagger-ui .model-toggle:after,.swagger-ui .expand-methods svg{filter:invert(1)}
+#swagger-ui .opblock-control-arrow svg,#swagger-ui .expand-operation svg,#swagger-ui .expand-methods svg,#swagger-ui .arrow{fill:var(--muted)}
+#swagger-ui .json-schema-2020-12{background:var(--panel);color:var(--ink)}
+#swagger-ui .json-schema-2020-12 :is(strong,button,span,code,div){color:var(--ink)}
+#swagger-ui .json-schema-2020-12 :is(button,code){background:transparent}
+#swagger-ui .json-schema-2020-12 [class*="__type"],#swagger-ui .json-schema-2020-12 [class*="expand-deep"]{color:var(--teal)}
+#reference [role="tab"][aria-selected="true"]{background:var(--bg);color:var(--ink);border:1px solid var(--gold)}
+.swagger-ui .model-toggle:after{filter:invert(1)}
 .swagger-ui .opblock-summary-path{overflow-wrap:anywhere}
 .swagger-ui .opblock-body,.swagger-ui .model-container{overflow-x:auto}
 #reference .api-content{color:var(--ink)}

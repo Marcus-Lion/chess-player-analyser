@@ -1,19 +1,27 @@
 <!doctype html>
-<html>
+<html lang="en">
 <head>
   <meta charset="utf-8" />
-  <link rel="icon" href="/static/favicon.png" type="image/png" />
-  <title>{{ document.title if document else "Documentation" }}</title>
+  <title>{{ document.title if document else "Documentation" }} | Marcus Lion</title>
   <style>
     body { font-family: system-ui, sans-serif; margin: 2rem; max-width: 1200px; }
     .layout { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 2rem; }
-    .card { border: 1px solid #ddd; border-radius: 12px; padding: 1.25rem; }
+    .card { border: 1px solid #34475d; border-radius: 12px; padding: 1.25rem; }
     pre { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
-    .muted { color: #666; }
+    .muted { color: #b5c1d1; }
     @media (max-width: 800px) { .layout { grid-template-columns: 1fr; } }
   </style>
+
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#081321">
+  <link rel="icon" href="/ml-brand.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/marcus-lion.css">
 </head>
-<body>
+<body class="chess-app">
+  <header class="ml-header">
+    {% include '_brand.html' %}
+    <nav aria-label="Chess tools"><a href="/">Player analysis</a><a href="/play">Play</a><a href="/self-play">Self-play</a><a href="/rl">RL</a><a href="/documentation">Documentation</a></nav>
+  </header>
   <p><a href="/">← Back home</a></p>
   <h1>Documentation</h1>
   <div class="layout">

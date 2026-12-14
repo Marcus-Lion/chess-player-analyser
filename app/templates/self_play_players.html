@@ -1,27 +1,26 @@
 <!doctype html>
-<html>
+<html lang="en">
 <head>
   <meta charset="utf-8" />
-  <link rel="icon" href="/static/favicon.png" type="image/png" />
-  <title>Self-play players</title>
+  <title>Self-play players | Marcus Lion</title>
   <style>
     body { font-family: system-ui, sans-serif; margin: 1rem; padding: 0 1rem; max-width: none; width: 100%; box-sizing: border-box; }
-    .card { border: 1px solid #ddd; border-radius: 12px; padding: 1.25rem; margin-bottom: 1rem; width: 100%; box-sizing: border-box; }
+    .card { border: 1px solid #34475d; border-radius: 12px; padding: 1.25rem; margin-bottom: 1rem; width: 100%; box-sizing: border-box; }
     table { border-collapse: collapse; width: 100%; }
-    th, td { border-bottom: 1px solid #eee; padding: .5rem .6rem; text-align: left; vertical-align: top; }
+    th, td { border-bottom: 1px solid #34475d; padding: .5rem .6rem; text-align: left; vertical-align: top; }
     th {
       position: sticky;
       top: 0;
-      background: #fafafa;
+      background: #0d1c2e;
       z-index: 1;
       cursor: pointer;
       user-select: none;
     }
     th.sort-asc::after { content: " ▲"; font-size: .8em; }
     th.sort-desc::after { content: " ▼"; font-size: .8em; }
-    .muted { color: #666; }
-    .table-wrap { overflow: auto; max-width: 100%; border: 1px solid #ddd; border-radius: 12px; }
-    .weights { font-size: .9rem; color: #444; }
+    .muted { color: #b5c1d1; }
+    .table-wrap { overflow: auto; max-width: 100%; border: 1px solid #34475d; border-radius: 12px; }
+    .weights { font-size: .9rem; color: #b5c1d1; }
     .chart { margin: 1.5rem 0; }
     .chart-grid { display: grid; grid-template-columns: repeat(2, minmax(320px, 1fr)); gap: 1rem; }
     @media (max-width: 900px) { .chart-grid { grid-template-columns: 1fr; } }
@@ -35,14 +34,23 @@
     }
     .danger:hover { background: #991b1b; }
   </style>
+
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#081321">
+  <link rel="icon" href="/ml-brand.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/marcus-lion.css">
 </head>
-<body>
+<body class="chess-app">
+  <header class="ml-header">
+    {% include '_brand.html' %}
+    <nav aria-label="Chess tools"><a href="/">Player analysis</a><a href="/play">Play</a><a href="/self-play">Self-play</a><a href="/rl">RL</a><a href="/documentation">Documentation</a></nav>
+  </header>
   <p><a href="/self-play">← Back to self-play</a></p>
   <h1>Self-play players</h1>
   <p class="muted">Sixteen named player profiles are used as the opponent pool for self-play. Each game now prefers players with similar Elo estimates, then uses their fixed weight sets.</p>
 
   {% if notice %}
-    <div class="card" style="background:#fdf2f2;border-color:#f5c2c7;color:#7f1d1d;">{{ notice }}</div>
+    <div class="card" style="background:#451f2a;border-color:#f5c2c7;color:#ff9387;">{{ notice }}</div>
   {% endif %}
 
   <form method="post" action="/self-play/players/delete-all" onsubmit="return confirm('Delete all saved self-play player nodes? This cannot be undone.');" style="margin: 0 0 1rem 0;">

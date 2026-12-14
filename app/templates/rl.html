@@ -1,32 +1,31 @@
 <!doctype html>
-<html>
+<html lang="en">
 <head>
   <meta charset="utf-8" />
-  <link rel="icon" href="/static/favicon.png" type="image/png" />
-  <title>RL training</title>
+  <title>RL training | Marcus Lion</title>
   <style>
     body { font-family: system-ui, sans-serif; margin: 2rem; max-width: 1100px; }
     input, button, select, textarea { font-size: 1rem; padding: .55rem; margin: .25rem 0; }
     label { display: block; margin-top: 1rem; font-weight: 600; }
-    .card { border: 1px solid #ddd; border-radius: 12px; padding: 1.25rem; margin-bottom: 1rem; }
+    .card { border: 1px solid #34475d; border-radius: 12px; padding: 1.25rem; margin-bottom: 1rem; }
     .grid { display: grid; grid-template-columns: repeat(4, minmax(120px, 1fr)); gap: .75rem; }
-    .muted { color: #666; }
+    .muted { color: #b5c1d1; }
     .notice {
       padding: .75rem .9rem;
-      border: 1px solid #d1fae5;
-      background: #ecfdf5;
+      border: 1px solid #34475d;
+      background: #113635;
       border-radius: 10px;
-      color: #065f46;
+      color: #58d6af;
       margin: 0 0 1rem 0;
     }
-    .metric { border: 1px solid #eee; border-radius: 10px; padding: .75rem; margin-top: .75rem; }
+    .metric { border: 1px solid #34475d; border-radius: 10px; padding: .75rem; margin-top: .75rem; }
     .metric b { display: block; font-size: 1.05rem; }
     .chart-wrap {
       margin-top: .75rem;
-      border: 1px solid #eee;
+      border: 1px solid #34475d;
       border-radius: 10px;
       padding: .75rem;
-      background: #fff;
+      background: #0d1c2e;
     }
     .chart-wrap svg {
       width: 100%;
@@ -34,7 +33,7 @@
       display: block;
     }
     .chart-empty {
-      color: #666;
+      color: #b5c1d1;
       font-size: .95rem;
       padding: .75rem 0 .25rem;
     }
@@ -43,7 +42,7 @@
       gap: 1rem;
       flex-wrap: wrap;
       margin-top: .5rem;
-      color: #374151;
+      color: #b5c1d1;
       font-size: .92rem;
     }
     .legend-item {
@@ -72,16 +71,16 @@
       height: 1.05rem;
       margin-left: .3rem;
       border-radius: 999px;
-      border: 1px solid #cbd5e1;
-      color: #475569;
+      border: 1px solid #475e78;
+      color: #b5c1d1;
       font-size: .72rem;
       line-height: 1;
       cursor: help;
-      background: #fff;
+      background: #0d1c2e;
       vertical-align: middle;
       user-select: none;
     }
-    .help-icon:hover { background: #f8fafc; border-color: #94a3b8; }
+    .help-icon:hover { background: #0d1c2e; border-color: #94a3b8; }
     .status-row {
       display: flex;
       align-items: center;
@@ -92,8 +91,8 @@
     .status-row code {
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       font-size: .92rem;
-      background: #f8fafc;
-      border: 1px solid #e5e7eb;
+      background: #0d1c2e;
+      border: 1px solid #34475d;
       border-radius: 6px;
       padding: .15rem .35rem;
       word-break: break-all;
@@ -106,23 +105,32 @@
       height: 1.9rem;
       padding: 0;
       margin: 0;
-      border: 1px solid #d1d5db;
+      border: 1px solid #34475d;
       border-radius: 6px;
-      background: #fff;
-      color: #374151;
+      background: #0d1c2e;
+      color: #b5c1d1;
       cursor: pointer;
     }
-    .copy-btn:hover { background: #f9fafb; }
+    .copy-btn:hover { background: #1b334e; }
     .copy-btn svg { width: 1rem; height: 1rem; }
     .copy-btn.copied {
       border-color: #86efac;
-      background: #f0fdf4;
-      color: #166534;
+      background: #113635;
+      color: #58d6af;
     }
-    pre { white-space: pre-wrap; word-break: break-word; background: #fafafa; padding: .75rem; border-radius: 8px; }
+    pre { white-space: pre-wrap; word-break: break-word; background: #0d1c2e; padding: .75rem; border-radius: 8px; }
   </style>
+
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#081321">
+  <link rel="icon" href="/ml-brand.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/marcus-lion.css">
 </head>
-<body>
+<body class="chess-app">
+  <header class="ml-header">
+    {% include '_brand.html' %}
+    <nav aria-label="Chess tools"><a href="/">Player analysis</a><a href="/play">Play</a><a href="/self-play">Self-play</a><a href="/rl">RL</a><a href="/documentation">Documentation</a></nav>
+  </header>
   <p><a href="/">← Back home</a> · <a href="/self-play">Self-play harness</a></p>
   <h1>RL training</h1>
   <p class="muted">Run a minimal self-play RL loop with a small policy/value model and save checkpoints to disk.</p>
@@ -462,7 +470,7 @@
         const pointsAttr = values.map((value) => `${x(value.episode)},${y(value.loss)}`).join(' ');
         return `
           <polyline fill="none" stroke="${color}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="${pointsAttr}"></polyline>
-          ${values.map((value) => `<circle cx="${x(value.episode)}" cy="${y(value.loss)}" r="3.5" fill="${color}" stroke="#fff" stroke-width="1.5"></circle>`).join('')}
+          ${values.map((value) => `<circle cx="${x(value.episode)}" cy="${y(value.loss)}" r="3.5" fill="${color}" stroke="#0d1c2e" stroke-width="1.5"></circle>`).join('')}
         `;
       };
 
@@ -471,33 +479,33 @@
       const latest = points[points.length - 1];
 
       const xLabels = xTicks.map((tick) => `
-        <text x="${tick.xpos}" y="${height - 14}" text-anchor="middle" font-size="12" fill="#6b7280">${tick.episode}</text>
+        <text x="${tick.xpos}" y="${height - 14}" text-anchor="middle" font-size="12" fill="#b5c1d1">${tick.episode}</text>
       `).join('');
 
       const yLabels = yTicks.map((tick) => `
-        <text x="${pad.left - 10}" y="${tick.ypos + 4}" text-anchor="end" font-size="12" fill="#6b7280">${tick.loss.toFixed(3)}</text>
+        <text x="${pad.left - 10}" y="${tick.ypos + 4}" text-anchor="end" font-size="12" fill="#b5c1d1">${tick.loss.toFixed(3)}</text>
       `).join('');
 
       const gridLines = yTicks.map((tick) => `
-        <line x1="${pad.left}" y1="${tick.ypos}" x2="${width - pad.right}" y2="${tick.ypos}" stroke="#e5e7eb" stroke-width="1"></line>
+        <line x1="${pad.left}" y1="${tick.ypos}" x2="${width - pad.right}" y2="${tick.ypos}" stroke="#34475d" stroke-width="1"></line>
       `).join('');
 
       container.innerHTML = `
         <svg viewBox="0 0 ${width} ${height}" role="img" aria-label="RL training loss curves">
-          <rect x="0" y="0" width="${width}" height="${height}" fill="#fff"></rect>
+          <rect x="0" y="0" width="${width}" height="${height}" fill="#0d1c2e"></rect>
           ${gridLines}
-          <line x1="${pad.left}" y1="${pad.top}" x2="${pad.left}" y2="${height - pad.bottom}" stroke="#9ca3af" stroke-width="1.2"></line>
-          <line x1="${pad.left}" y1="${height - pad.bottom}" x2="${width - pad.right}" y2="${height - pad.bottom}" stroke="#9ca3af" stroke-width="1.2"></line>
+          <line x1="${pad.left}" y1="${pad.top}" x2="${pad.left}" y2="${height - pad.bottom}" stroke="#b5c1d1" stroke-width="1.2"></line>
+          <line x1="${pad.left}" y1="${height - pad.bottom}" x2="${width - pad.right}" y2="${height - pad.bottom}" stroke="#b5c1d1" stroke-width="1.2"></line>
           ${yLabels}
           ${xLabels}
-          ${buildLine(policyPoints, '#2563eb')}
-          ${buildLine(valuePoints, '#f59e0b')}
-          <text x="${pad.left}" y="14" font-size="12" fill="#6b7280">Loss</text>
-          <text x="${width - pad.right}" y="${height - 8}" text-anchor="end" font-size="12" fill="#6b7280">Episode</text>
+          ${buildLine(policyPoints, '#84b8ff')}
+          ${buildLine(valuePoints, '#d4af67')}
+          <text x="${pad.left}" y="14" font-size="12" fill="#b5c1d1">Loss</text>
+          <text x="${width - pad.right}" y="${height - 8}" text-anchor="end" font-size="12" fill="#b5c1d1">Episode</text>
         </svg>
         <div class="chart-legend">
-          <span class="legend-item"><span class="legend-swatch" style="background:#2563eb"></span>Policy loss ${formatNumber(latest.policyLoss)}</span>
-          <span class="legend-item"><span class="legend-swatch" style="background:#f59e0b"></span>Value loss ${formatNumber(latest.valueLoss)}</span>
+          <span class="legend-item"><span class="legend-swatch" style="background:#84b8ff"></span>Policy loss ${formatNumber(latest.policyLoss)}</span>
+          <span class="legend-item"><span class="legend-swatch" style="background:#d4af67"></span>Value loss ${formatNumber(latest.valueLoss)}</span>
           <span class="legend-item">Episodes tracked ${points.length}</span>
         </div>
       `;
@@ -520,9 +528,9 @@
       const total = points.length;
       const bar = (label, count, color) => {
         const pct = (count / total) * 100;
-        return `<div style="margin:.55rem 0"><div style="display:flex;justify-content:space-between"><span>${label}</span><span>${count}/${total} (${pct.toFixed(1)}%)</span></div><div style="height:12px;background:#eef2f7;border-radius:999px;overflow:hidden"><div style="height:100%;width:${pct}%;background:${color}"></div></div></div>`;
+        return `<div style="margin:.55rem 0"><div style="display:flex;justify-content:space-between"><span>${label}</span><span>${count}/${total} (${pct.toFixed(1)}%)</span></div><div style="height:12px;background:#34475d;border-radius:999px;overflow:hidden"><div style="height:100%;width:${pct}%;background:${color}"></div></div></div>`;
       };
-      container.innerHTML = `<strong>Recent outcome rates</strong><span class="muted"> · last ${total} episodes</span>${bar('White wins', counts.wins, '#2563eb')}${bar('Black wins', counts.losses, '#dc2626')}${bar('Draws', counts.draws, '#9ca3af')}`;
+      container.innerHTML = `<strong>Recent outcome rates</strong><span class="muted"> · last ${total} episodes</span>${bar('White wins', counts.wins, '#84b8ff')}${bar('Black wins', counts.losses, '#dc2626')}${bar('Draws', counts.draws, '#b5c1d1')}`;
     }
 
     async function copyText(text, button) {

@@ -1,0 +1,61 @@
+
+/* Match the Marcus Lion institutional site. */
+:root{color-scheme:dark;--bg:#081321;--panel:#12243a;--line:#34475d;--ink:#f1f4f8;--muted:#b5c1d1;--gold:#d4af67;--teal:#84c9cf}
+header a.ml-logo, .ml-logo{display:inline-flex;align-items:center;gap:12px;color:var(--gold);font:700 16px/1.65 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.12em;text-decoration:none;white-space:nowrap}
+header a.ml-logo:hover{text-decoration:none;color:#e7c47b}
+.ml-logo small{display:block;color:var(--muted);font:700 10px/1.65 system-ui;letter-spacing:.2em}
+.ml-logo img,.ml-logo svg{display:block;width:36px;height:36px;flex:none}
+:focus-visible{outline:3px solid var(--teal);outline-offset:3px}
+body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg);font-variant-numeric:tabular-nums}
+h1{font:650 clamp(1.85rem,2.8vw,2.55rem)/1.15 system-ui;letter-spacing:-.04em}
+h2{font:650 1.15rem/1.3 system-ui;letter-spacing:-.02em}
+header{min-height:82px;align-items:center;flex-wrap:wrap}
+header nav{font:500 14px/1.5 system-ui;align-items:center}
+header nav a{color:var(--ink)}header nav a:hover{color:var(--gold)}
+input,button,textarea,select{max-width:100%}
+button:enabled:hover{filter:brightness(1.12)}
+section,article,aside{min-width:0}
+tbody tr:hover{background:#1b334e}
+@media(max-width:640px){header{gap:12px}header nav{gap:12px}header a.ml-logo{font-size:15px;gap:9px}.ml-logo small{font-size:9px}.ml-logo svg,.ml-logo img{width:32px;height:32px}input,select{font-size:16px}}
+
+/* Retain the landing page artwork and the board's own square colors. */
+:root{--navy:var(--bg);--paper:var(--bg);--white:var(--ink);--gold-deep:var(--gold)}
+.chess-home .site-header,.chess-home .site-footer{background:var(--bg);border-color:var(--line)}
+.chess-home .hero{background:radial-gradient(ellipse at 80% 40%,#193654,transparent 66%),var(--bg)}
+.chess-home :is(.hero h1,.section-heading h2,.research-content h2,.form-heading h3,.analysis-aside h3,.tool-card strong){color:var(--ink);font-family:inherit;font-weight:650;letter-spacing:-.035em}
+.chess-home :is(.analysis-panel,.tool-card,.research-band){background:var(--panel);border-color:var(--line)}
+.chess-home :is(.analysis-aside,.field input){background:var(--bg);border-color:#475e78}
+.chess-home .tool-card:hover,.chess-home .skip-link{color:var(--ink);background:#1b334e}
+.chess-home :is(.primary-nav,.header-link,.field label,.check-label,.analysis-aside li,.footer-actions a){color:var(--ink)}
+.chess-home :is(.field-help,.aside-note,.tool-number,.site-footer > p,.reboot-button){color:var(--muted)}
+.chess-home .check-label input{accent-color:var(--gold)}
+.chess-home .button-navy{background:var(--gold);color:var(--bg)}
+.chess-home .button-navy:hover{background:#efd18f}
+.chess-home .primary-nav a:hover,.chess-home .footer-actions a:hover{color:var(--gold)}
+body.chess-app{max-width:1440px;width:92%;margin:0 auto 40px;font:15px/1.55 system-ui,sans-serif;overflow-wrap:anywhere}
+.chess-app *{box-sizing:border-box}
+.ml-header,.ml-header nav{display:flex;align-items:center;gap:12px 24px;flex-wrap:wrap}
+.ml-header{padding:17px 0;border-bottom:1px solid var(--line);justify-content:space-between}
+.chess-app a{color:var(--gold);text-underline-offset:4px}
+.ml-header nav a{color:var(--ink);text-decoration:none}
+.ml-header nav a:hover{color:var(--gold);text-decoration:underline}
+.chess-app :is(.panel,.card,.table-wrap,.metric,.summary){background:var(--panel);border:1px solid var(--line);border-radius:6px;min-width:0}
+.chess-app :is(.layout,.grid,.panel,.card,.metrics)>*{min-width:0}
+.chess-app .metric{background:#0d1c2e}
+.chess-app :is(input:not([type=checkbox],[type=radio],[type=range]),select,textarea,button:not(.help-icon,.danger)){background:var(--bg);color:var(--ink);border:1px solid #526985;border-radius:4px;font:inherit;padding:8px 12px}
+.chess-app button:not(.help-icon,.danger){color:var(--gold);border-color:var(--gold);font-weight:600}
+.chess-app button[type=submit]:not(.danger){background:var(--gold);color:var(--bg)}
+.chess-app button:enabled{cursor:pointer}
+.chess-app button:disabled{opacity:.5}
+.chess-app input{accent-color:var(--gold)}
+.chess-app th{background:#0d1c2e;color:var(--muted);font-weight:600}
+.chess-app :is(.card,.panel,pre){overflow:auto}
+.chess-app table{font-variant-numeric:tabular-nums}
+.chess-app .js-plotly-plot{max-width:100%}
+@media(max-width:900px){
+  .chess-app .layout,.chess-app .grid{grid-template-columns:minmax(0,1fr)}
+  .chess-app .board-wrap{max-width:min(100%,480px)}
+  .chess-app>table{display:block;overflow-x:auto}
+  .ml-header nav{gap:8px 15px}
+}
+@media(max-width:560px){.chess-app .metrics{grid-template-columns:1fr}.chess-app .card{padding:14px}}

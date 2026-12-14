@@ -1,19 +1,18 @@
 <!doctype html>
-<html>
+<html lang="en">
 <head>
   <meta charset="utf-8" />
-  <link rel="icon" href="/static/favicon.png" type="image/png" />
-  <title>{{ username }} - Game {{ index }}</title>
+  <title>{{ username }} - Game {{ index }} | Marcus Lion</title>
   <style>
     body { font-family: system-ui, sans-serif; margin: 2rem; }
     .layout { display: grid; grid-template-columns: minmax(360px, 440px) minmax(0, 1fr); gap: 1.5rem; align-items: start; }
-    .panel { border: 1px solid #ddd; border-radius: 12px; padding: 1rem; }
+    .panel { border: 1px solid #34475d; border-radius: 12px; padding: 1rem; }
     .metrics { display: grid; grid-template-columns: repeat(2, minmax(120px, 1fr)); gap: .75rem; margin: 1rem 0; }
-    .metric { border: 1px solid #eee; border-radius: 10px; padding: .75rem; }
+    .metric { border: 1px solid #34475d; border-radius: 10px; padding: .75rem; }
     .metric b { display: block; font-size: 1.1rem; }
     .metric-head { display: flex; justify-content: space-between; align-items: baseline; gap: .75rem; }
     .metric-head .value { font-weight: 700; font-size: 1.1rem; }
-    .metric-subtle { color: #6b7280; font-size: .95rem; margin-top: .35rem; }
+    .metric-subtle { color: #b5c1d1; font-size: .95rem; margin-top: .35rem; }
     .forward-list { list-style: none; padding: 0; margin: .25rem 0 0; font-size: 1.05rem; }
     .help-icon {
       display: inline-flex;
@@ -23,19 +22,19 @@
       height: 1.15rem;
       margin-left: .35rem;
       border-radius: 999px;
-      border: 1px solid #cbd5e1;
-      color: #475569;
+      border: 1px solid #475e78;
+      color: #b5c1d1;
       font-size: .78rem;
       line-height: 1;
       cursor: help;
-      background: #fff;
+      background: #0d1c2e;
       vertical-align: middle;
       user-select: none;
     }
-    .help-icon:hover { background: #f8fafc; border-color: #94a3b8; }
+    .help-icon:hover { background: #0d1c2e; border-color: #94a3b8; }
     .breakdown { width: 100%; border-collapse: collapse; margin-top: .55rem; font-size: .95rem; }
-    .breakdown th, .breakdown td { padding: .22rem 0; border-bottom: 1px solid #f1f5f9; }
-    .breakdown th { text-align: left; color: #6b7280; font-weight: 600; }
+    .breakdown th, .breakdown td { padding: .22rem 0; border-bottom: 1px solid #34475d; }
+    .breakdown th { text-align: left; color: #b5c1d1; font-weight: 600; }
     .breakdown td.num, .breakdown th.num { text-align: right; font-variant-numeric: tabular-nums; }
     .score-breakdown-group { grid-column: 1 / -1; }
     .top-score-metric { order: 1; }
@@ -62,9 +61,9 @@
     .positions .move-start { grid-column: 1 / -1; }
     .positions a { text-decoration: none; }
     .positions a.active { font-weight: 700; }
-    .positions a.inaccuracy { color: #d4ac0d; }
+    .positions a.inaccuracy { color: #d4af67; }
     .positions a.mistake { color: #e67e22; }
-    .positions a.blunder { color: #c0392b; }
+    .positions a.blunder { color: #ff9387; }
     .positions-table { margin-top: .5rem; }
     .positions-panel { min-width: 0; width: fit-content; max-width: 100%; justify-self: start; overflow: hidden; }
     .positions-panel .positions-table { width: max-content; }
@@ -73,7 +72,7 @@
     .positions-table .num { text-align: right; }
     .positions-table .side-group { text-align: center; }
     .positions-table .black-group { border-left: 1rem solid transparent; }
-    .muted { color: #666; }
+    .muted { color: #b5c1d1; }
     .board-wrap svg { max-width: 100%; height: auto; display: block; }
     .board-wrap.flipped svg { transform: rotate(180deg); }
     .board-wrap.flipped svg > g[transform] > path {
@@ -98,8 +97,17 @@
       .positions-panel .positions-table { width: max-content; min-width: 100%; }
     }
   </style>
+
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#081321">
+  <link rel="icon" href="/ml-brand.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/marcus-lion.css">
 </head>
-<body>
+<body class="chess-app">
+  <header class="ml-header">
+    {% include '_brand.html' %}
+    <nav aria-label="Chess tools"><a href="/">Player analysis</a><a href="/play">Play</a><a href="/self-play">Self-play</a><a href="/rl">RL</a><a href="/documentation">Documentation</a></nav>
+  </header>
   <p><a href="{{ back_url if back_url else '/games?username=' ~ username }}">{{ back_label if back_label else '← Back to games' }}</a></p>
   <h1>{{ username }} — game {{ index }} / {{ total }}</h1>
 

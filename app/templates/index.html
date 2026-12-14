@@ -3,26 +3,25 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="theme-color" content="#102437" />
+  <meta name="theme-color" content="#081321" />
   <meta name="description" content="Explore chess performance through game analysis, search and experimental self-play from Marcus Lion Quantitative AI." />
-  <link rel="icon" href="/static/favicon.png" type="image/png" />
   <link rel="stylesheet" href="/static/landing.css" />
   <title>Chess Player Analyser | Marcus Lion</title>
+
+  <link rel="icon" href="/ml-brand.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/marcus-lion.css">
 </head>
-<body>
+<body class="chess-home">
   <a class="skip-link" href="#main">Skip to content</a>
   <div class="site-shell">
     <header class="site-header">
-      <a class="brand" href="https://marcuslion.com/" aria-label="Marcus Lion Quantitative AI home">
-        <span class="brand-mark" aria-hidden="true">ML</span>
-        <span class="brand-name">MARCUS LION <span>QUANTITATIVE AI</span></span>
-      </a>
+      {% include '_brand.html' %}
       <nav class="primary-nav" aria-label="Primary navigation">
         <a href="#analysis">Player analysis</a>
         <a href="#research">Chess research</a>
         <a href="#tools">Tools</a>
       </nav>
-      <a class="header-link" href="https://marcuslion.com/contact.html">Contact <span aria-hidden="true">↗</span></a>
+      <a class="header-link" href="/documentation">Documentation <span aria-hidden="true">↗</span></a>
     </header>
 
     <main id="main">
@@ -52,7 +51,7 @@
             </defs>
             <rect width="480" height="480" fill="url(#boardShade)" />
             <rect width="480" height="480" fill="url(#squares)" opacity=".8" />
-            <g fill="#102437" font-family="Georgia, serif" font-size="88" text-anchor="middle">
+            <g fill="#081321" font-family="Georgia, serif" font-size="88" text-anchor="middle">
               <text x="90" y="108">♜</text>
               <text x="330" y="108">♞</text>
               <text x="210" y="228">♟</text>
@@ -166,10 +165,7 @@
     </main>
 
     <footer class="site-footer">
-      <a class="brand footer-brand" href="https://marcuslion.com/">
-        <span class="brand-mark" aria-hidden="true">ML</span>
-        <span class="brand-name">MARCUS LION <span>QUANTITATIVE AI</span></span>
-      </a>
+      {% include '_brand.html' %}
       <p>Research-led engineering · Chess, search and self-play</p>
       <div class="footer-actions">
         <a href="https://marcuslion.com/">Marcuslion.com <span aria-hidden="true">↗</span></a>

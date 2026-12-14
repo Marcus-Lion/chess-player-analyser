@@ -18,6 +18,7 @@ import plotly.express as px
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 from dotenv import load_dotenv
+from app.ml_theme import install_theme, message
 from fastapi import BackgroundTasks, FastAPI, Form, Request, WebSocket, WebSocketDisconnect, HTTPException
 from fastapi.responses import HTMLResponse, JSONResponse, FileResponse, Response
 from fastapi.staticfiles import StaticFiles
@@ -92,7 +93,8 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 CACHE_DIR = BASE_DIR / "cache"
 CACHE_DIR.mkdir(parents=True, exist_ok=True)
 
-app = FastAPI(title="Marcus Lion Chess Player Analyser")
+app = FastAPI(title="Marcus Lion Chess Player Analyser", docs_url=None, redoc_url=None)
+install_theme(app, "Chess Player Analyser", "/")
 from app.api import router as chess_api_router
 app.include_router(chess_api_router)
 app.mount("/static", StaticFiles(directory=str(BASE_DIR / "app" / "static")), name="static")
@@ -150,7 +152,16 @@ def _maybe_save_to_neo4j(username: str, df: pd.DataFrame) -> None:
 
 
 def _fig_html(fig) -> str:
-    return fig.to_html(full_html=False, include_plotlyjs="cdn", config={"displayModeBar": False})
+    fig.update_layout(
+        template="plotly_dark",
+        paper_bgcolor="#12243a",
+        plot_bgcolor="#081321",
+        font=dict(color="#f1f4f8", family="system-ui, sans-serif"),
+        colorway=["#d4af67", "#84c9cf", "#84b8ff", "#58d6af", "#ff9387"],
+    )
+    fig.update_xaxes(gridcolor="#34475d")
+    fig.update_yaxes(gridcolor="#34475d")
+    return fig.to_html(full_html=False, include_plotlyjs="cdn", config={"displayModeBar": False, "responsive": True})
 
 
 def _self_play_csv_response(df: pd.DataFrame) -> Response:
@@ -789,10 +800,7 @@ def _terminate_current_instance() -> None:
 def reboot(background_tasks: BackgroundTasks):
     """Restart the current app instance; Cloud Run replaces it automatically."""
     background_tasks.add_task(_terminate_current_instance)
-    return HTMLResponse(
-        "<html><body><p>Restarting application…</p>"
-        "<p><a href='/'>Return to the home page</a></p></body></html>"
-    )
+    return message("Chess Player Analyser", "Restarting application…")
 
 
 @app.get("/play", response_class=HTMLResponse)
@@ -1167,7 +1175,7 @@ def rl_status():
 def self_play_log(job_id: str):
     log_path = SELF_PLAY_JOBS_DIR / f"{job_id}.log"
     if not log_path.exists():
-        return HTMLResponse("Log not found", status_code=404)
+        return message("Chess Player Analyser", "Log not found", 404)
     return FileResponse(log_path, media_type="text/plain")
 
 

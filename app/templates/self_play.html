@@ -1,18 +1,17 @@
 <!doctype html>
-<html>
+<html lang="en">
 <head>
   <meta charset="utf-8" />
-  <link rel="icon" href="/static/favicon.png" type="image/png" />
-  <title>Self-play harness</title>
+  <title>Self-play harness | Marcus Lion</title>
   <style>
     body { font-family: system-ui, sans-serif; margin: 2rem; max-width: 1100px; }
     input, button, textarea { font-size: 1rem; padding: .55rem; margin: .25rem 0; }
     label { display: block; margin-top: 1rem; font-weight: 600; }
-    .card { border: 1px solid #ddd; border-radius: 12px; padding: 1.25rem; margin-bottom: 1rem; }
+    .card { border: 1px solid #34475d; border-radius: 12px; padding: 1.25rem; margin-bottom: 1rem; }
     table { border-collapse: collapse; width: 100%; }
-    th, td { border-bottom: 1px solid #eee; padding: .5rem .4rem; text-align: left; vertical-align: top; }
-    pre { white-space: pre-wrap; word-break: break-word; background: #fafafa; padding: .75rem; border-radius: 8px; }
-    .muted { color: #666; }
+    th, td { border-bottom: 1px solid #34475d; padding: .5rem .4rem; text-align: left; vertical-align: top; }
+    pre { white-space: pre-wrap; word-break: break-word; background: #0d1c2e; padding: .75rem; border-radius: 8px; }
+    .muted { color: #b5c1d1; }
     .grid { display: grid; grid-template-columns: repeat(4, minmax(120px, 1fr)); gap: .75rem; }
     .weights-table { margin-top: .5rem; table-layout: auto; width: auto; }
     .weights-table th:first-child, .weights-table td:first-child { width: 42%; }
@@ -31,17 +30,17 @@
       height: 1.05rem;
       margin-left: .3rem;
       border-radius: 999px;
-      border: 1px solid #cbd5e1;
-      color: #475569;
+      border: 1px solid #475e78;
+      color: #b5c1d1;
       font-size: .72rem;
       line-height: 1;
       cursor: help;
-      background: #fff;
+      background: #0d1c2e;
       vertical-align: middle;
       user-select: none;
     }
-    .help-icon:hover { background: #f8fafc; border-color: #94a3b8; }
-    .metric { border: 1px solid #eee; border-radius: 10px; padding: .75rem; }
+    .help-icon:hover { background: #0d1c2e; border-color: #94a3b8; }
+    .metric { border: 1px solid #34475d; border-radius: 10px; padding: .75rem; }
     .metric b { display: block; font-size: 1.1rem; }
     .progress-wrap { display: none; margin-top: 1rem; }
     .progress-bar {
@@ -49,20 +48,20 @@
       height: 18px;
       border-radius: 999px;
       overflow: hidden;
-      background: #eee;
-      border: 1px solid #ddd;
+      background: #34475d;
+      border: 1px solid #34475d;
     }
     .progress-fill {
       width: 0%;
       height: 100%;
 
-      background: #3b82f6;
+      background: #84b8ff;
       transition: width 0.2s ease;
     }
     .table-wrap {
       overflow: auto;
       max-width: 100%;
-      border: 1px solid #ddd;
+      border: 1px solid #34475d;
       border-radius: 12px;
     }
     .results-table {
@@ -76,7 +75,7 @@
     .results-table th {
       position: sticky;
       top: 0;
-      background: #fafafa;
+      background: #0d1c2e;
       z-index: 2;
       cursor: pointer;
       user-select: none;
@@ -107,7 +106,7 @@
       min-width: 5.5rem;
     }
     .results-table th.filter-cell .range span {
-      color: #666;
+      color: #b5c1d1;
       font-size: .85rem;
     }
     .table-toolbar {
@@ -132,10 +131,10 @@
     .danger:hover { background: #991b1b; }
     .notice {
       padding: .75rem .9rem;
-      border: 1px solid #d1fae5;
-      background: #ecfdf5;
+      border: 1px solid #34475d;
+      background: #113635;
       border-radius: 10px;
-      color: #065f46;
+      color: #58d6af;
       margin: 0 0 1rem 0;
     }
     .modal-backdrop {
@@ -150,9 +149,9 @@
     }
     .modal {
       width: min(32rem, 100%);
-      background: #fff;
+      background: #0d1c2e;
       border-radius: 14px;
-      border: 1px solid #cbd5e1;
+      border: 1px solid #475e78;
       box-shadow: 0 20px 60px rgba(15, 23, 42, 0.22);
       padding: 1rem 1.1rem;
     }
@@ -190,8 +189,17 @@
       width: 11rem;
     }
   </style>
+
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#081321">
+  <link rel="icon" href="/ml-brand.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/marcus-lion.css">
 </head>
-<body>
+<body class="chess-app">
+  <header class="ml-header">
+    {% include '_brand.html' %}
+    <nav aria-label="Chess tools"><a href="/">Player analysis</a><a href="/play">Play</a><a href="/self-play">Self-play</a><a href="/rl">RL</a><a href="/documentation">Documentation</a></nav>
+  </header>
   <p><a href="/">← Back home</a></p>
   <h1>Self-play harness</h1>
   <p class="muted">Run the current scoring engine against itself, save each game, and review recent results below.</p>

@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from datetime import datetime
 import pandas as pd
 
 
@@ -112,27 +111,6 @@ def time_day_matrix(df: pd.DataFrame, now: pd.Timestamp | None = None) -> pd.Dat
         games=("score", "size"),
         score_pct=("score", "mean"),
         avg_opponent=("opponent_rating", "mean"),
-    ).reset_index()
-    out["performance_rating"] = out.apply(lambda r: performance_rating(r["avg_opponent"], r["score_pct"]), axis=1)
-    return out
-
-
-def prepost_breakpoint(df: pd.DataFrame, breakpoint_iso: str | None, label: str = "breakpoint") -> pd.DataFrame:
-    if not breakpoint_iso:
-        return pd.DataFrame()
-    try:
-        breakpoint = datetime.fromisoformat(breakpoint_iso)
-    except (ValueError, TypeError):
-        return pd.DataFrame()
-
-    tmp = df.copy()
-    tmp["local_dt_obj"] = pd.to_datetime(tmp["local_datetime"])
-    tmp["period"] = tmp["local_dt_obj"].apply(lambda x: f"Before {label}" if x < breakpoint else f"After {label}")
-    out = tmp.groupby("period").agg(
-        games=("score", "size"),
-        score_pct=("score", "mean"),
-        avg_opponent=("opponent_rating", "mean"),
-        avg_user_rating=("user_rating", "mean"),
     ).reset_index()
     out["performance_rating"] = out.apply(lambda r: performance_rating(r["avg_opponent"], r["score_pct"]), axis=1)
     return out

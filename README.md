@@ -11,10 +11,8 @@ Demo: https://chess-player-analyser-859165106671.us-central1.run.app/
 - Monthly performance rating
 - Rolling 100-game performance rating
 - Opponent strength trends
-- Time-of-day performance
-- Day-of-week performance
+- Time-of-day and day-of-week performance in your browser’s timezone (UTC fallback)
 - Time × day matrix
-- Before/after breakpoint analysis
 - Basic clock/time-management stats when `%clk` annotations are present
 - Game browser: list every game for a player, select one, and step through each position on a board
 
@@ -32,6 +30,8 @@ Open:
 ```text
 http://127.0.0.1:8134
 ```
+
+Enter a public Chess.com username such as `MagnusCarlsen`. The form remembers the last username you submitted in this browser.
 
 ## Self-play harness
 

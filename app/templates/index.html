@@ -83,39 +83,53 @@
                 <p>Use a public Chess.com profile. No password required.</p>
               </div>
             </div>
-            <div class="form-grid">
-              <div class="field field-wide">
-                <label for="username">Chess.com username</label>
-                <input id="username" name="username" value="mdvx01" autocomplete="off" required />
-              </div>
-              <div class="field">
-                <label for="timezone">Timezone</label>
-                <input id="timezone" name="timezone" value="America/New_York" autocomplete="off" />
-              </div>
-              <div class="field">
-                <label for="breakpoint_iso">Optional breakpoint</label>
-                <input id="breakpoint_iso" name="breakpoint_iso" value="" placeholder="2026-05-18T00:00:00-04:00" aria-describedby="breakpoint-help" />
-                <span class="field-help" id="breakpoint-help">ISO date and time, including timezone offset</span>
-              </div>
+            <div class="field">
+              <label for="username">Chess.com username</label>
+              <input id="username" name="username" placeholder="e.g. MagnusCarlsen" autocomplete="off" required />
             </div>
+            <input type="hidden" name="timezone" value="UTC" />
             <div class="form-bottom">
               <label class="check-label" for="force_refresh">
                 <input id="force_refresh" type="checkbox" name="force_refresh" value="1" />
                 <span>Refresh archive from Chess.com (otherwise use cached games)</span>
               </label>
               <button class="button button-navy" type="submit" id="analyse-archive">Analyse archive <span aria-hidden="true">⌛</span></button>
-              <span id="archive-status" role="status" aria-live="polite"></span>
-              <script>
-                document.currentScript.closest("form").addEventListener("submit", function () {
-                  document.getElementById("analyse-archive").disabled = true;
-                  document.getElementById("archive-status").textContent = "Analysing archive…";
-                });
-                window.addEventListener("pageshow", function () {
-                  document.getElementById("analyse-archive").disabled = false;
-                  document.getElementById("archive-status").textContent = "";
-                });
-              </script>
             </div>
+            <div id="archive-status" role="status" aria-live="polite"></div>
+            <script>
+              const form = document.currentScript.closest("form");
+              const usernameInput = form.elements.username;
+              const submitButton = document.getElementById("analyse-archive");
+              const statusMessage = document.getElementById("archive-status");
+              const usernameKey = "chess-player-analyser:last-username";
+
+              try {
+                usernameInput.value = localStorage.getItem(usernameKey) || "";
+              } catch {
+                // Storage may be disabled in this browser.
+              }
+
+              form.addEventListener("submit", function (event) {
+                usernameInput.value = usernameInput.value.trim();
+                if (!usernameInput.reportValidity()) {
+                  event.preventDefault();
+                  return;
+                }
+                try {
+                  localStorage.setItem(usernameKey, usernameInput.value);
+                } catch {
+                  // Analysis still works without saving the username.
+                }
+                form.elements.timezone.value = window.Intl?.DateTimeFormat?.().resolvedOptions().timeZone || "UTC";
+                submitButton.disabled = true;
+                statusMessage.textContent = "Analysing archive…";
+              });
+
+              window.addEventListener("pageshow", function () {
+                submitButton.disabled = false;
+                statusMessage.textContent = "";
+              });
+            </script>
           </form>
           <aside class="analysis-aside" aria-label="Analysis overview">
             <p class="aside-kicker">A closer look</p>

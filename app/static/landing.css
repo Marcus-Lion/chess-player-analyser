@@ -418,20 +418,6 @@ input:focus-visible {
   font-size: 11px;
 }
 
-.form-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 18px 20px;
-}
-
-.field {
-  min-width: 0;
-}
-
-.field-wide {
-  grid-column: 1 / -1;
-}
-
 .field label {
   display: block;
   margin-bottom: 7px;
@@ -453,13 +439,6 @@ input:focus-visible {
 
 .field input::placeholder {
   color: #9aa5a9;
-}
-
-.field-help {
-  display: block;
-  margin-top: 5px;
-  color: #7a878c;
-  font-size: 10px;
 }
 
 .form-bottom {
@@ -900,14 +879,6 @@ input:focus-visible {
 
   .hero h1 {
     font-size: 43px;
-  }
-
-  .form-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .field-wide {
-    grid-column: auto;
   }
 
   .form-bottom {

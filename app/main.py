@@ -86,7 +86,6 @@ from app.metrics import (
     day_performance,
     time_day_matrix,
     TIME_DAY_BUCKETS,
-    prepost_breakpoint,
 )
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -1457,8 +1456,7 @@ def view_self_play_game(request: Request, run_id: str, index: int):
 def analyse(
     request: Request,
     username: str = Form(...),
-    timezone: str = Form("America/New_York"),
-    breakpoint_iso: str | None = Form(None),
+    timezone: str = Form("UTC"),
     force_refresh: str | None = Form(None),
 ):
     username = username.strip()
@@ -1471,7 +1469,7 @@ def analyse(
         logging.getLogger(__name__).exception("Chess archive retrieval failed")
         raise HTTPException(status_code=502, detail="Unable to retrieve the Chess.com archive. Check the username and retry.") from exc
 
-    key = (csv_path, username, timezone, breakpoint_iso, _digest(pgn_text))
+    key = (csv_path, username, timezone, _digest(pgn_text))
     with _cache_lock:
         cached = _reports.get(key)
     now = pd.Timestamp.now(tz="UTC")
@@ -1483,7 +1481,7 @@ def analyse(
         df = parse_pgn_to_dataframe(pgn_text, username=username, tz_name=timezone)
     except Exception as exc:
         logging.getLogger(__name__).exception("Chess archive parsing failed")
-        raise HTTPException(status_code=422, detail="Unable to parse the archive or timezone.") from exc
+        raise HTTPException(status_code=422, detail="Unable to parse the archive.") from exc
     if df.empty:
         raise HTTPException(status_code=404, detail="No completed games found in this archive. Try refreshing from Chess.com.")
     df.to_csv(csv_path, index=False)
@@ -1492,16 +1490,11 @@ def analyse(
 
     summary = summarize(df)
     charts = _make_charts(df)
-    prepost = prepost_breakpoint(df, breakpoint_iso, label="breakpoint")
-    prepost_rows = prepost.to_dict(orient="records") if not prepost.empty else []
 
     report = {
         "username": username,
-        "timezone": timezone,
-        "breakpoint_iso": breakpoint_iso,
         "summary": summary,
         "charts": charts,
-        "prepost_rows": prepost_rows,
     }
     # Expire the report as soon as a game leaves the rolling 30-day charts.
     timestamps = pd.to_datetime(df["utc_datetime"], utc=True, errors="coerce")

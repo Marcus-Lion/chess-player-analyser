@@ -1,8 +1,8 @@
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import UTC, datetime
 from io import StringIO
-from zoneinfo import ZoneInfo
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 import chess.pgn
 import pandas as pd
 
@@ -24,11 +24,15 @@ def _clock_annotations(game: chess.pgn.Game) -> int:
     return count
 
 
-def parse_pgn_to_dataframe(pgn_text: str, username: str, tz_name: str = "America/New_York") -> pd.DataFrame:
+def parse_pgn_to_dataframe(pgn_text: str, username: str, tz_name: str = "UTC") -> pd.DataFrame:
     username_l = username.lower()
     pgn = StringIO(pgn_text)
     rows: list[dict] = []
-    tz = ZoneInfo(tz_name)
+    try:
+        tz = ZoneInfo(tz_name)
+    except (ZoneInfoNotFoundError, ValueError):
+        # The browser may know a timezone that the server's tzdata lacks.
+        tz = UTC
 
     while True:
         game = chess.pgn.read_game(pgn)
@@ -66,7 +70,7 @@ def parse_pgn_to_dataframe(pgn_text: str, username: str, tz_name: str = "America
             utc_dt = datetime.strptime(
                 h.get("UTCDate", "1970.01.01") + " " + h.get("UTCTime", "00:00:00"),
                 "%Y.%m.%d %H:%M:%S",
-            ).replace(tzinfo=ZoneInfo("UTC"))
+            ).replace(tzinfo=UTC)
         except Exception:
             continue
 

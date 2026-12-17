@@ -26,9 +26,8 @@ tbody tr:hover{background:#1b334e}
 .chess-home :is(.analysis-panel,.tool-card,.research-band){background:var(--panel);border-color:var(--line)}
 .chess-home :is(.analysis-aside,.field input){background:var(--bg);border-color:#475e78}
 .chess-home .tool-card:hover,.chess-home .skip-link{color:var(--ink);background:#1b334e}
-.chess-home :is(.primary-nav,.header-link,.field label,.check-label,.analysis-aside li,.footer-actions a){color:var(--ink)}
+.chess-home :is(.primary-nav,.header-link,.field label,.analysis-aside li,.footer-actions a){color:var(--ink)}
 .chess-home :is(.aside-note,.tool-number,.site-footer > p,.reboot-button){color:var(--muted)}
-.chess-home .check-label input{accent-color:var(--gold)}
 .chess-home .button-navy{background:var(--gold);color:var(--bg)}
 .chess-home .button-navy:hover{background:#efd18f}
 .chess-home .primary-nav a:hover,.chess-home .footer-actions a:hover{color:var(--gold)}

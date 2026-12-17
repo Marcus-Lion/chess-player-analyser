@@ -604,7 +604,9 @@ def _read_archive(username: str, force_refresh: bool = False) -> str:
         with NamedTemporaryFile(mode="w", encoding="utf-8", dir=pgn_path.parent, delete=False) as tmp:
             tmp.write(pgn_text)
         Path(tmp.name).replace(pgn_path)
-    if store and remote_checked and (remote is None or (pgn_text != existing or force_refresh)):
+    # Refreshes fetch from scratch. Avoid storing another generation of identical games.
+    previous = remote if force_refresh else existing
+    if store and remote_checked and (remote is None or pgn_text != previous):
         try:
             store.put(username, pgn_text)
         except Exception:
@@ -1457,14 +1459,14 @@ def analyse(
     request: Request,
     username: str = Form(...),
     timezone: str = Form("UTC"),
-    force_refresh: str | None = Form(None),
+    force_refresh: bool = Form(True),
 ):
     username = username.strip()
     _, csv_path = _cached_paths(username)
     if not username:
         raise HTTPException(status_code=400, detail="Enter a Chess.com username.")
     try:
-        pgn_text = _ensure_pgn(username, bool(force_refresh))
+        pgn_text = _ensure_pgn(username, force_refresh)
     except Exception as exc:
         logging.getLogger(__name__).exception("Chess archive retrieval failed")
         raise HTTPException(status_code=502, detail="Unable to retrieve the Chess.com archive. Check the username and retry.") from exc
@@ -1483,7 +1485,7 @@ def analyse(
         logging.getLogger(__name__).exception("Chess archive parsing failed")
         raise HTTPException(status_code=422, detail="Unable to parse the archive.") from exc
     if df.empty:
-        raise HTTPException(status_code=404, detail="No completed games found in this archive. Try refreshing from Chess.com.")
+        raise HTTPException(status_code=404, detail="No completed games found in this archive.")
     df.to_csv(csv_path, index=False)
 
     _maybe_save_to_neo4j(username, df)

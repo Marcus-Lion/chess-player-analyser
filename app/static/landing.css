@@ -380,7 +380,8 @@ input:focus-visible {
   box-shadow: 0 18px 45px rgba(20, 42, 58, .055);
 }
 
-.analysis-form {
+.analysis-controls {
+  container-type: inline-size;
   padding: clamp(24px, 4vw, 48px);
 }
 
@@ -418,10 +419,26 @@ input:focus-visible {
   font-size: 11px;
 }
 
-.field label {
+.analysis-form {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.analysis-form .button {
+  min-height: 44px;
+}
+
+.field {
+  flex: 1;
+  min-width: 0;
+}
+
+.field label,
+.player-shortcuts h4 {
   display: block;
-  margin-bottom: 7px;
-  color: #40515e;
+  margin: 0 0 7px;
+  color: var(--ink);
   font-size: 11px;
   font-weight: 650;
 }
@@ -441,30 +458,58 @@ input:focus-visible {
   color: #9aa5a9;
 }
 
-.form-bottom {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
+.player-shortcuts {
   margin-top: 24px;
   padding-top: 20px;
-  border-top: 1px solid #e8ebea;
+  border-top: 1px solid var(--line);
 }
 
-.check-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  color: #52616a;
+.player-buttons {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.player-buttons button {
+  min-height: 44px;
+  border: 1px solid #475e78;
+  background: transparent;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
   cursor: pointer;
-  font-size: 11px;
 }
 
-.check-label input {
-  width: 15px;
-  height: 15px;
-  margin: 0;
-  accent-color: var(--navy);
+.player-buttons button:enabled:hover,
+.player-buttons button:focus-visible {
+  border-color: var(--gold-deep);
+  color: var(--gold-deep);
+}
+
+.analysis-controls button:disabled {
+  cursor: wait;
+  opacity: .65;
+}
+
+#archive-status:not(:empty) {
+  margin-top: 16px;
+  color: var(--gold-deep);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+@container (max-width: 560px) {
+  .player-buttons {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container (max-width: 400px) {
+  .analysis-form {
+    flex-direction: column;
+    align-items: stretch;
+  }
 }
 
 .button-navy {
@@ -881,14 +926,6 @@ input:focus-visible {
     font-size: 43px;
   }
 
-  .form-bottom {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-
-  .form-bottom .button {
-    width: 100%;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

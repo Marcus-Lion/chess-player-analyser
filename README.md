@@ -31,7 +31,8 @@ Open:
 http://127.0.0.1:8134
 ```
 
-Enter a public Chess.com username such as `MagnusCarlsen`. The form remembers the last username you submitted in this browser.
+Enter a public Chess.com username or select a top player to start an analysis.
+Each analysis refreshes the archive from Chess.com. The form remembers the last username you submitted in this browser.
 
 ## Self-play harness
 

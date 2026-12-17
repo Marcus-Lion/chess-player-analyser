@@ -83,7 +83,7 @@ class ChessComClient:
         self.session.headers.update({"User-Agent": user_agent})
 
     def get_archives(self, username: str) -> ChessComArchive:
-        url = f"https://api.chess.com/pub/player/{username}/games/archives"
+        url = f"https://api.chess.com/pub/player/{username.lower()}/games/archives"
         response = self.session.get(url, timeout=30)
         response.raise_for_status()
         payload = response.json()

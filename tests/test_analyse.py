@@ -18,6 +18,19 @@ class AnalysisTests(unittest.TestCase):
         self.assertNotIn('for="timezone"', html)
         self.assertNotIn("breakpoint", html)
 
+    def test_manual_and_top_player_forms_refresh_without_a_checkbox(self):
+        html = TestClient(main.app).get("/").text
+        self.assertNotIn('for="force_refresh"', html)
+        self.assertNotIn("Refresh archive", html)
+        self.assertEqual(html.count('type="hidden" name="force_refresh" value="1"'), 2)
+        for name, username in [
+            ("Magnus Carlsen", "MagnusCarlsen"),
+            ("Hikaru Nakamura", "Hikaru"),
+            ("Fabiano Caruana", "FabianoCaruana"),
+            ("Gukesh Dommaraju", "GukeshDommaraju"),
+        ]:
+            self.assertIn(f'name="username" value="{username}">{name}</button>', html)
+
     def test_analysis_uses_local_game_dates_and_falls_back_to_utc(self):
         pgn = "\n\n".join(
             f'[White "player"]\n[Black "other"]\n[Result "1-0"]\n'

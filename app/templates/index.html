@@ -75,7 +75,7 @@
           <p>Enter a public Chess.com username to explore their game archive and performance patterns.</p>
         </div>
         <div class="analysis-panel">
-          <form class="analysis-form" method="post" action="/analyse">
+          <div class="analysis-controls">
             <div class="form-heading">
               <span class="form-step">01</span>
               <div>
@@ -83,23 +83,30 @@
                 <p>Use a public Chess.com profile. No password required.</p>
               </div>
             </div>
-            <div class="field">
-              <label for="username">Chess.com username</label>
-              <input id="username" name="username" placeholder="e.g. MagnusCarlsen" autocomplete="off" required />
-            </div>
-            <input type="hidden" name="timezone" value="UTC" />
-            <div class="form-bottom">
-              <label class="check-label" for="force_refresh">
-                <input id="force_refresh" type="checkbox" name="force_refresh" value="1" />
-                <span>Refresh archive from Chess.com (otherwise use cached games)</span>
-              </label>
+            <form class="analysis-form" method="post" action="/analyse">
+              <div class="field">
+                <label for="username">Chess.com username</label>
+                <input id="username" name="username" placeholder="e.g. MagnusCarlsen" autocomplete="off" required />
+              </div>
+              <input type="hidden" name="timezone" value="UTC" />
+              <input type="hidden" name="force_refresh" value="1" />
               <button class="button button-navy" type="submit" id="analyse-archive">Analyse archive <span aria-hidden="true">⌛</span></button>
-            </div>
+            </form>
+            <form class="player-shortcuts" method="post" action="/analyse" aria-labelledby="top-players">
+              <h4 id="top-players">Analyse a top player</h4>
+              <input type="hidden" name="force_refresh" value="1" />
+              <div class="player-buttons">
+                <button type="submit" name="username" value="MagnusCarlsen">Magnus Carlsen</button>
+                <button type="submit" name="username" value="Hikaru">Hikaru Nakamura</button>
+                <button type="submit" name="username" value="FabianoCaruana">Fabiano Caruana</button>
+                <button type="submit" name="username" value="GukeshDommaraju">Gukesh Dommaraju</button>
+              </div>
+            </form>
             <div id="archive-status" role="status" aria-live="polite"></div>
             <script>
-              const form = document.currentScript.closest("form");
+              const form = document.querySelector(".analysis-form");
               const usernameInput = form.elements.username;
-              const submitButton = document.getElementById("analyse-archive");
+              const buttons = document.querySelectorAll(".analysis-controls button");
               const statusMessage = document.getElementById("archive-status");
               const usernameKey = "chess-player-analyser:last-username";
 
@@ -108,6 +115,13 @@
               } catch {
                 // Storage may be disabled in this browser.
               }
+
+              document.querySelector(".player-shortcuts").addEventListener("submit", function (event) {
+                if (!event.submitter || !form.requestSubmit) return;
+                event.preventDefault();
+                usernameInput.value = event.submitter.value;
+                form.requestSubmit();
+              });
 
               form.addEventListener("submit", function (event) {
                 usernameInput.value = usernameInput.value.trim();
@@ -121,16 +135,16 @@
                   // Analysis still works without saving the username.
                 }
                 form.elements.timezone.value = window.Intl?.DateTimeFormat?.().resolvedOptions().timeZone || "UTC";
-                submitButton.disabled = true;
-                statusMessage.textContent = "Analysing archive…";
+                buttons.forEach(button => button.disabled = true);
+                statusMessage.textContent = "Analysing " + usernameInput.value + "…";
               });
 
               window.addEventListener("pageshow", function () {
-                submitButton.disabled = false;
+                buttons.forEach(button => button.disabled = false);
                 statusMessage.textContent = "";
               });
             </script>
-          </form>
+          </div>
           <aside class="analysis-aside" aria-label="Analysis overview">
             <p class="aside-kicker">A closer look</p>
             <h3>From archive<br />to insight.</h3>

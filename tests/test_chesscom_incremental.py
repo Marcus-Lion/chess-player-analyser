@@ -25,6 +25,13 @@ class IncrementalTests(unittest.TestCase):
             return response
         self.client.session.get.side_effect = get
 
+    def test_archive_lookup_uses_lowercase_handle(self):
+        self.responses({})
+        self.client.get_archives("MagnusCarlsen")
+        self.client.session.get.assert_called_once_with(
+            "https://api.chess.com/pub/player/magnuscarlsen/games/archives", timeout=30
+        )
+
     def test_repeat_refresh_skips_completed_months_and_handles_rollover(self):
         self.responses({'jan': game(51), 'feb': game(52, 2)})
         saved = self.client.fetch_all_pgn('repeat', 0)

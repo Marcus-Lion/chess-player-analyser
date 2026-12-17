@@ -2,7 +2,9 @@ import os
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import Mock, patch
+from unittest.mock import Mock, call, patch
+
+from fastapi.testclient import TestClient
 
 from app import firestore_pgn, main
 
@@ -113,10 +115,24 @@ class CacheFlowTests(unittest.TestCase):
             patch.object(main.templates, "TemplateResponse"),
         ):
             parse.return_value = main.pd.DataFrame({"utc_datetime": [main.pd.Timestamp.now(tz="UTC")]})
-            for zone, refresh in [("UTC", None), ("UTC", None), ("America/New_York", None), ("UTC", "1")]:
+            for zone, refresh in [("UTC", False), ("UTC", False), ("America/New_York", False), ("UTC", True)]:
                 main.analyse(Mock(), "player", timezone=zone, force_refresh=refresh)
             self.assertEqual(parse.call_count, 3)
             self.assertEqual(charts.call_count, 3)
+
+    def test_analysis_refreshes_each_time_but_browsing_reuses_the_archive(self):
+        pgn = '[White "player"]\n[Black "other"]\n[Result "1-0"]\n\n1. e4 1-0'
+        self.store.get.return_value = pgn
+        fetch = self.client.return_value.fetch_all_pgn
+        fetch.return_value = pgn
+        client = TestClient(main.app)
+        with patch.object(main, "_maybe_save_to_neo4j"), patch.object(main, "_make_charts", return_value={}):
+            for fields in [{}, {"force_refresh": "1"}]:
+                response = client.post("/analyse", data={"username": "player", **fields})
+                self.assertEqual(response.status_code, 200)
+            self.assertEqual(client.get("/games?username=player").status_code, 200)
+        self.assertEqual(fetch.call_args_list, [call("player", existing_pgn="")] * 2)
+        self.store.put.assert_not_called()
 
     def test_restore_after_local_loss(self):
         self.store.get.return_value = "durable"

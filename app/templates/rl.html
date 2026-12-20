@@ -410,7 +410,11 @@
       restoreTrainingFormState();
       form.addEventListener('input', saveTrainingFormState);
       form.addEventListener('change', saveTrainingFormState);
-      form.addEventListener('submit', saveTrainingFormState);
+      form.addEventListener('submit', () => {
+        saveTrainingFormState();
+        form.classList.add('ml-pending');
+      });
+      window.addEventListener('pageshow', () => form.classList.remove('ml-pending'));
     }
 
     function renderTrainingChart(history) {
@@ -686,10 +690,18 @@
       `;
     }
 
+    function showTrainingActivity(status) {
+      document.getElementById('status_body').classList.toggle(
+        'ml-working', ['queued', 'running'].includes(status?.state)
+      );
+    }
+
+    showTrainingActivity(initialStatus);
     async function refreshStatus() {
       try {
         const response = await fetch('/rl/status', { cache: 'no-store' });
         const data = await response.json();
+        showTrainingActivity(data);
         if (!data || data.state === 'idle') {
           renderTrainingChart([]);
           renderOutcomeChart([]);

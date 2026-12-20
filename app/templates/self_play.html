@@ -311,7 +311,7 @@
     </form>
 
     <div id="progress_wrap" class="progress-wrap">
-      <p id="progress_text" class="muted">Starting...</p>
+      <p id="progress_text" role="status" class="muted">Starting...</p>
       <div class="progress-bar" aria-label="Self-play progress">
         <div id="progress_fill" class="progress-fill"></div>
       </div>
@@ -642,11 +642,16 @@
       }
     });
 
+    function setWorking(active) {
+      submitButton.disabled = active;
+      progressText.classList.toggle('ml-working', active);
+    }
+
     function releaseJob() {
       // Stop tracking whatever job was active and re-enable the form so the
       // user is never stuck behind a dead/stale job.
       progressWrap.style.display = 'none';
-      submitButton.disabled = false;
+      setWorking(false);
       localStorage.removeItem(activeJobKey);
     }
 
@@ -677,7 +682,7 @@
         if (watchdog) window.clearTimeout(watchdog);
         watchdog = window.setTimeout(() => {
           progressText.textContent = 'Self-play job stalled and was cancelled. You can run again.';
-          submitButton.disabled = false;
+          setWorking(false);
           localStorage.removeItem(activeJobKey);
           terminated = true;
           socket.close();
@@ -695,6 +700,7 @@
           if (job.state === 'missing' || job.state === 'completed' || job.state === 'failed') {
             localStorage.removeItem(activeJobKey);
             if (!resuming) {
+              setWorking(false);
               setProgress(job.completed || 0, job.total || 1, job.message || job.state || 'Running');
             }
             terminated = true;
@@ -716,7 +722,7 @@
             }
             progressWrap.style.display = 'block';
             progressText.textContent = 'Resuming active job...';
-            submitButton.disabled = true;
+            setWorking(true);
           }
           resetWatchdog();
         }
@@ -741,6 +747,7 @@
 
         if (job.state === 'completed') {
           window.clearTimeout(watchdog);
+          progressText.classList.remove('ml-working');
           progressText.textContent = 'Complete. Refreshing...';
           progressFill.style.width = '100%';
           localStorage.removeItem(activeJobKey);
@@ -754,7 +761,7 @@
         if (job.state === 'failed') {
           window.clearTimeout(watchdog);
           progressText.textContent = `Failed: ${job.error || 'Unknown error'}`;
-          submitButton.disabled = false;
+          setWorking(false);
           localStorage.removeItem(activeJobKey);
           terminated = true;
           socket.close();
@@ -772,7 +779,7 @@
         // the progress bar stuck with no more messages ever coming.
         terminated = true;
         progressText.textContent = 'Lost connection to the server. You can run again.';
-        submitButton.disabled = false;
+        setWorking(false);
         localStorage.removeItem(activeJobKey);
       });
     }
@@ -798,41 +805,51 @@
 
       const games = Number(gamesInput.value || '1');
       if (!(games > 1)) {
+        form.classList.add('ml-pending');
         saveFormState();
         return;
       }
 
       event.preventDefault();
       saveFormState();
-      submitButton.disabled = true;
+      setWorking(true);
       setProgress(0, games, 'Starting...');
 
-      const response = await fetch('/self-play/start', {
-        method: 'POST',
-        body: new FormData(form),
-      });
-      if (!response.ok) {
-        let detail = 'Failed to start self-play.';
-        try {
-          const text = await response.text();
-          if (text) {
-            try {
-              const payload = JSON.parse(text);
-              detail = payload.detail || payload.error || detail;
-            } catch {
-              detail = text;
+      try {
+        const response = await fetch('/self-play/start', {
+          method: 'POST',
+          body: new FormData(form),
+        });
+        if (!response.ok) {
+          let detail = 'Failed to start self-play.';
+          try {
+            const text = await response.text();
+            if (text) {
+              try {
+                const payload = JSON.parse(text);
+                detail = payload.detail || payload.error || detail;
+              } catch {
+                detail = text;
+              }
             }
+          } catch {
+            // Keep the generic fallback.
           }
-        } catch {
-          // Keep the generic fallback.
+          progressText.textContent = detail;
+          setWorking(false);
+          return;
         }
-        progressText.textContent = detail;
-        submitButton.disabled = false;
-        return;
+        const job = await response.json();
+        localStorage.setItem(activeJobKey, job.job_id);
+        trackJob(job.job_id);
+      } catch {
+        setWorking(false);
+        progressText.textContent = 'Could not connect to self-play. Please try again.';
       }
-      const job = await response.json();
-      localStorage.setItem(activeJobKey, job.job_id);
-      trackJob(job.job_id);
+    });
+
+    window.addEventListener('pageshow', () => {
+      form.classList.remove('ml-pending');
     });
 
     resumeActiveJob();

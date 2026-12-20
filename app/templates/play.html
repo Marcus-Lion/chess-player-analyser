@@ -134,6 +134,12 @@
       const moveForm = document.getElementById('moveForm');
       const moveUciInput = document.getElementById('move_uci');
 
+      function waitForMove() {
+        moveForm.classList.add('ml-pending');
+      }
+      moveForm?.addEventListener('submit', waitForMove);
+      window.addEventListener('pageshow', () => moveForm?.classList.remove('ml-pending'));
+
       let selected = null;
       let highlight = null;
 
@@ -261,6 +267,7 @@
             uci += 'q';
           }
           moveUciInput.value = uci;
+          waitForMove();
           moveForm.submit();
         }
 

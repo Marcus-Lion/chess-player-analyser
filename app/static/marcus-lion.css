@@ -58,3 +58,21 @@ body.chess-app{max-width:1440px;width:92%;margin:0 auto 40px;font:15px/1.55 syst
   .ml-header nav{gap:8px 15px}
 }
 @media(max-width:560px){.chess-app .metrics{grid-template-columns:1fr}.chess-app .card{padding:14px}}
+
+/* Keep feedback visible beside the task when the header scrolls away. */
+.ml-working::before {
+  content: "";
+  display: inline-block;
+  width: 1.35em;
+  height: 1.35em;
+  margin-right: .55em;
+  vertical-align: middle;
+  background: url("/ml-brand.svg") center / contain no-repeat;
+}
+@keyframes ml-claw-spin { to { transform: rotate(-360deg); } }
+@media (prefers-reduced-motion: no-preference) {
+  body:has(.ml-working, .ml-pending) header .ml-logo img,
+  .ml-working::before {
+    animation: ml-claw-spin 1.6s linear .35s infinite;
+  }
+}

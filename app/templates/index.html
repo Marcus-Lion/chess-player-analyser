@@ -136,11 +136,13 @@
                 }
                 form.elements.timezone.value = window.Intl?.DateTimeFormat?.().resolvedOptions().timeZone || "UTC";
                 buttons.forEach(button => button.disabled = true);
+                statusMessage.classList.add("ml-working");
                 statusMessage.textContent = "Analysing " + usernameInput.value + "…";
               });
 
               window.addEventListener("pageshow", function () {
                 buttons.forEach(button => button.disabled = false);
+                statusMessage.classList.remove("ml-working");
                 statusMessage.textContent = "";
               });
             </script>
